@@ -62,6 +62,7 @@ final class Auth
 
         if (password_needs_rehash((string) $user['password_hash'], self::algorithm())) {
             $this->users->updatePassword((int) $user['id'], self::hash($password));
+            $user = $this->users->find((int) $user['id']) ?? $user;
         }
 
         $this->throttle->clear($key);
@@ -76,7 +77,19 @@ final class Auth
         $this->session->regenerate();
         $this->session->set('user_id', (int) $user['id']);
         $this->session->set('last_activity', time());
+        $this->session->set('password_fingerprint', self::fingerprint($user));
         $this->user = $user;
+    }
+
+    /**
+     * Ties a session to the password it was signed in with. When the password changes, every
+     * other session's fingerprint stops matching and that session is signed out.
+     *
+     * @param array<string, mixed> $user
+     */
+    private static function fingerprint(array $user): string
+    {
+        return hash('sha256', (string) ($user['password_hash'] ?? ''));
     }
 
     public function logout(): void
@@ -92,6 +105,17 @@ final class Auth
             $id = $this->session->get('user_id');
             $user = $id ? $this->users->find((int) $id) : null;
             $this->user = ($user && (int) $user['is_active']) ? $user : null;
+
+            if ($this->user) {
+                $stored = $this->session->get('password_fingerprint');
+                if ($stored === null) {
+                    // Signed in before fingerprints existed: adopt the current one.
+                    $this->session->set('password_fingerprint', self::fingerprint($this->user));
+                } elseif (!hash_equals((string) $stored, self::fingerprint($this->user))) {
+                    $this->logout();
+                    $this->session->flash('info', 'Your password was changed. Please sign in again.');
+                }
+            }
         }
 
         return $this->user;

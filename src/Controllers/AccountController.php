@@ -244,9 +244,11 @@ final class AccountController extends Controller
         }
 
         $this->app->users()->updatePassword((int) $user['id'], Auth::hash($data['password']));
-        $this->app->session->regenerate();
+        // Signing in again gives this browser a new session ID and the new password's fingerprint,
+        // so it stays signed in while every other device is signed out on its next request.
+        $this->app->auth()->login((array) $this->app->users()->find((int) $user['id']));
         $this->app->audit('account.password_changed');
-        $this->flash('success', 'Password changed.');
+        $this->flash('success', 'Password changed. Any other devices signed in to your account have been signed out.');
 
         return $this->redirect('/account/settings');
     }
