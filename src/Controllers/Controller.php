@@ -65,6 +65,27 @@ abstract class Controller
         return false;
     }
 
+    /** Email the customer about their booking. @param array<string, mixed> $booking @param array<string, mixed> $extra */
+    protected function emailCustomer(array $booking, string $subject, string $template, array $extra = []): bool
+    {
+        return $this->app->mailer()->send((string) $booking['email'], $subject, $template, $extra + [
+            'booking' => $booking,
+            'serviceName' => $this->app->booking()->serviceName((string) $booking['service']),
+            'site' => $this->app->config->get('site'),
+            'baseUrl' => $this->app->config->get('app.url'),
+        ]);
+    }
+
+    /** Save why a job is running late and tell the customer. @param array<string, mixed> $booking */
+    protected function recordDelay(array $booking, string $reason): void
+    {
+        $this->app->bookings()->update((int) $booking['id'], [
+            'delay_reason' => $reason, 'delay_reason_at' => now_string(), 'delay_reason_by' => $this->userId(),
+        ]);
+        $this->app->audit('booking.delay_reason', (string) $booking['reference']);
+        $this->emailCustomer(['delay_reason' => $reason] + $booking, "Your car is taking longer than usual: {$booking['reference']}", 'booking-delay');
+    }
+
     /** @return array<string, mixed> */
     protected function user(): array
     {

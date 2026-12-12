@@ -53,7 +53,7 @@ each one, and what the business still has to do itself. It was last reviewed on 
 | s.29–30 | Processors (host, email provider) act on a written contract; foreign processors must comply with Ghana law | `HOSTING_PROVIDER`, `HOSTING_COUNTRY`, `EMAIL_PROVIDER` and `EMAIL_PROVIDER_COUNTRY` are shown in the privacy notice. The compliance checklist in *Admin → Privacy* flags them when they are missing. **You must sign data-processing agreements:** see the checklist. |
 | s.31 | Tell the DPC and the people affected about a security breach | See [Breach response plan](#breach-response-plan). The audit log (*Admin → Privacy → Audit log*) helps work out what was accessed. |
 | s.32, s.35 | Right of access, in a permanent, readable form | Customers download everything held about them as JSON (*Account settings → Download my data*). Anyone can ask through the form on `/privacy`; staff answer with *Admin → Privacy → Export*. |
-| s.33 | Right to correction and deletion | Self-service profile editing and **account deletion** (password confirmed). Staff can erase anyone's data from *Admin → Privacy* after checking their identity. Booking records are de-identified rather than deleted, because tax law requires the job record (see Act 915). |
+| s.33 | Right to correction and deletion | Self-service profile editing and **account deletion** (password confirmed), at any time. From *Admin → Privacy*, an admin can erase people without an account after checking their identity, but a customer account only after 2 years without a sign-in or booking (`admin.erase_after_inactive_years`). If an active customer asks you to delete their account, point them to *Account settings*; a request must still be answered within its deadline. Booking records are de-identified rather than deleted, because tax law requires the job record (see Act 915). |
 | s.35(10) | Answer an access request within **40 days** | Every request gets a deadline (`privacy_requests.due_at`). The admin overview warns when requests are due soon or overdue. |
 | s.37 | Data about children is special personal data | Booking and registration ask the person to confirm they are 18 or older, or have a parent's or guardian's permission. |
 | s.39 | Answer an objection within **21 days** | Objections get a 21-day deadline. |
@@ -100,7 +100,7 @@ as of the review date. Re-check before launch.
 | **Electronic Transactions Act, 2008 (Act 772)**: supplier identity | The footer shows the legal entity name, its registration number and its DPC number once set in `config/site.php → legal`. The terms page names the business, address and contact details. |
 | **Act 772 s.50**: unsolicited communications | Newsletter double opt-in and one-click unsubscribe (see s.40 above). Booking and account emails are transactional and carry no marketing. |
 | **Revenue Administration Act, 2016 (Act 915) s.27**: keep records 6 years, in Ghana | Completed booking records are kept for **6 years** (`completed_bookings_years`), then de-identified. Timesheets are kept 6 years. If you host abroad, keep a backup copy in Ghana (see [Hosting outside Ghana](#hosting-outside-ghana)). |
-| **Consumer fairness** | Terms (`/terms`) explain that bookings are free, nothing is charged online, how cancellation works, and that quotes are confirmed before work starts. |
+| **Consumer fairness** | Terms (`/terms`) explain that bookings are free, nothing is charged online, how cancellation works, and that quotes are confirmed before work starts. They list the customer's rights and responsibilities. Customers get a reason for every cancellation by the workshop and for every late job, can question a delay, and are told about mediation (Alternative Dispute Resolution Act, 2010, Act 798) and the courts. |
 
 ---
 
@@ -258,6 +258,9 @@ email provider is outside Ghana:
 
 Check their status before launch and every year after:
 
+- **Consumer protection law**: we found no single Consumer Protection Act in force; groups were
+  still [calling for one in 2026](https://www.modernghana.com/news/1516983/icedeg-africa-advocates-passage-of-ghanas-consume.html).
+  If one passes, review `/terms`.
 - **Data Protection Bill, 2025**: meant to replace Act 843. It has been through stakeholder
   consultation and is **not yet passed**.
 - **Cybersecurity (Amendment) Bill, 2025**: published as a draft for consultation and **not yet
@@ -272,6 +275,7 @@ Laws:
 - [Data Protection Act, 2012 (Act 843), official PDF from the Data Protection Commission](https://dataprotection.org.gh/wp-content/uploads/2025/05/data-protection-act-2012-act-843.pdf)
 - [Cybersecurity Act, 2020 (Act 1038), Parliament of Ghana repository](https://repository.parliament.gh/server/api/core/bitstreams/5c1b35b6-922b-4291-9eea-00df1c8d9c95/content)
 - [Electronic Transactions Act, 2008 (Act 772), CSA](https://csa.gov.gh/resources/Electronic%20Transactions%20Act.pdf)
+- [Alternative Dispute Resolution Act, 2010 (Act 798), WIPO Lex](https://www.wipo.int/wipolex/en/text/493506)
 
 Regulators:
 

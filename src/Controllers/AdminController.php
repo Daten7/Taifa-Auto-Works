@@ -36,6 +36,8 @@ final class AdminController extends Controller
             'booking' => $this->app->booking(),
             'privacyCounts' => $this->app->privacyRequests()->counts(),
             'complianceIssues' => $this->app->compliance()->issueCount(),
+            'lateJobs' => $this->app->booking()->unexplainedDelays(),
+            'concerns' => $this->app->concerns()->needingAttention(),
         ]);
     }
 
@@ -43,7 +45,13 @@ final class AdminController extends Controller
     {
         $filters = $this->filters($request);
         $page = max(1, (int) $request->query('page', '1'));
-        $result = $this->app->bookings()->search($filters, $page, self::PER_PAGE);
+        // Without a search or filter, show current work only: closed bookings drop off after a while.
+        $hidden = [];
+        if (array_filter($filters) === []) {
+            $days = (int) $this->app->config->get('site.admin.closed_bookings_visible_days', 1);
+            $hidden = ['hide_closed_before' => now()->modify("-{$days} days")->format('Y-m-d H:i:s')];
+        }
+        $result = $this->app->bookings()->search($filters + $hidden, $page, self::PER_PAGE);
 
         return $this->view('admin/bookings', [
             'filters' => $filters,
@@ -51,6 +59,7 @@ final class AdminController extends Controller
             'total' => $result['total'],
             'page' => $page,
             'pages' => max(1, (int) ceil($result['total'] / self::PER_PAGE)),
+            'closedHidden' => $hidden !== [],
             'booking' => $this->app->booking(),
         ]);
     }
@@ -62,14 +71,26 @@ final class AdminController extends Controller
             return $this->app->errorResponse(404);
         }
 
+        $service = $this->app->booking();
+        $technicians = array_filter(
+            $this->app->users()->staff(),
+            static fn (array $u): bool => ($u['role'] === 'staff' && (int) $u['is_active']) || (int) $u['id'] === (int) $booking['technician_id'],
+        );
+
         return $this->view('admin/booking', [
             'b' => $booking,
-            'technicians' => $this->app->users()->staff(true),
-            'times' => $this->app->booking()->allSlotTimes(),
-            'booking' => $this->app->booking(),
+            'technicians' => $technicians,
+            'statuses' => $service->adminStatuses((string) $booking['status']),
+            'concern' => $this->app->concerns()->forBooking((int) $booking['id']),
+            'booking' => $service,
         ]);
     }
 
+    /**
+     * Confirm or cancel a booking, assign a technician and edit the work notes. The date and time
+     * are the customer's choice and can't be changed here. Starting and finishing the job belong
+     * to the technician (StaffController).
+     */
     public function updateBooking(Request $request): Response
     {
         $id = (int) $request->param('id');
@@ -78,50 +99,56 @@ final class AdminController extends Controller
             return $this->app->errorResponse(404);
         }
 
-        $data = $request->only(['status', 'technician_id', 'booking_date', 'booking_time', 'work_notes', 'notify']);
+        $service = $this->app->booking();
+        $data = $request->only(['status', 'technician_id', 'work_notes', 'cancellation_reason', 'notify']);
+        $cancelling = $data['status'] === 'cancelled';
         $validator = Validator::make($data, [
             'status' => 'required|in:' . implode(',', BookingRepository::STATUSES),
             'technician_id' => 'int',
-            'booking_date' => 'required|date',
-            'booking_time' => 'required|time',
             'work_notes' => 'max:2000',
-        ]);
-        $techIds = array_map(static fn (array $u): string => (string) $u['id'], $this->app->users()->staff());
-        if ($data['technician_id'] !== '' && !in_array($data['technician_id'], $techIds, true)) {
-            $validator->addError('technician_id', 'Choose a valid technician.');
+            'cancellation_reason' => ($cancelling ? 'required|min:10|' : '') . 'max:1000',
+        ], ['cancellation_reason' => 'Reason for cancellation']);
+        if (!isset($validator->errors()['status']) && !in_array($data['status'], $service->adminStatuses((string) $booking['status']), true)) {
+            $validator->addError('status', in_array($data['status'], ['in_progress', 'completed'], true)
+                ? 'Only the assigned technician can start or complete a job, from the job board.'
+                : 'This booking has moved on since you opened it. Check its current status.');
+        }
+        if ($booking['status'] === 'cancelled' && $data['status'] === 'confirmed' && ($problem = $service->reinstateProblem($booking)) !== null) {
+            $validator->addError('status', $problem);
+        }
+        $technicianId = $data['technician_id'] === '' ? null : (int) $data['technician_id'];
+        if ($technicianId !== null && $technicianId !== (int) $booking['technician_id']) {
+            $technician = $this->app->users()->find($technicianId);
+            if ($technician === null || $technician['role'] !== 'staff' || !(int) $technician['is_active']) {
+                $validator->addError('technician_id', 'Choose a valid technician.');
+            }
+        } elseif ($technicianId === null && $booking['status'] === 'in_progress' && !$cancelling) {
+            $validator->addError('technician_id', 'This job has been started. Assign another technician instead of removing this one.');
         }
         if ($validator->fails()) {
             return $this->backWithErrors($request, $validator->errors(), "/admin/bookings/{$id}");
         }
 
-        $this->app->bookings()->update($id, [
+        $fields = [
             'status' => $data['status'],
-            'technician_id' => $data['technician_id'] === '' ? null : (int) $data['technician_id'],
-            'booking_date' => $data['booking_date'],
-            'booking_time' => $data['booking_time'],
-            'work_notes' => $data['work_notes'] === '' ? null : $data['work_notes'],
-        ]);
+            'cancellation_reason' => $cancelling ? $data['cancellation_reason'] : null,
+        ];
+        if (!$cancelling) { // the form hides these while a booking is being cancelled
+            $fields['work_notes'] = $data['work_notes'] === '' ? null : $data['work_notes'];
+            if ($booking['status'] !== 'completed') {
+                $fields['technician_id'] = $technicianId;
+            }
+        }
+        $this->app->bookings()->update($id, $fields);
         $updated = $this->app->bookings()->find($id) ?? $booking;
 
-        if ($updated['status'] === 'completed' && $booking['status'] !== 'completed' && $updated['vehicle_id'] !== null) {
-            $this->app->vehicles()->recordService((int) $updated['vehicle_id'], $updated['mileage'] !== null ? (int) $updated['mileage'] : null, (string) $updated['booking_date']);
-        }
-
-        $changed = $updated['status'] !== $booking['status']
-            || $updated['booking_date'] !== $booking['booking_date']
-            || $updated['booking_time'] !== $booking['booking_time'];
-        $notified = false;
-        if ($changed && $data['notify'] === '1' && $updated['status'] !== 'pending') {
-            $notified = $this->app->mailer()->send((string) $updated['email'], $this->statusSubject($updated), 'booking-status', [
-                'booking' => $updated,
-                'serviceName' => $this->app->booking()->serviceName((string) $updated['service']),
-                'site' => $this->app->config->get('site'),
-            ]);
-        }
+        // A customer is always told that, and why, their booking was cancelled.
+        $changed = $updated['status'] !== $booking['status'];
+        $notified = $changed && $updated['status'] !== 'pending' && ($cancelling || $data['notify'] === '1')
+            && $this->emailCustomer($updated, $this->statusSubject($updated), 'booking-status');
 
         $this->app->audit('booking.updated', (string) $updated['reference'], array_filter([
-            'status' => $updated['status'] !== $booking['status'] ? "{$booking['status']} → {$updated['status']}" : null,
-            'moved' => $updated['booking_date'] !== $booking['booking_date'] || $updated['booking_time'] !== $booking['booking_time'] ? true : null,
+            'status' => $changed ? "{$booking['status']} → {$updated['status']}" : null,
             'notified' => $notified ?: null,
         ]));
         $this->flash('success', "Booking {$updated['reference']} saved." . ($notified ? ' Customer notified by email.' : ''));
@@ -129,16 +156,64 @@ final class AdminController extends Controller
         return $this->redirect("/admin/bookings/{$id}");
     }
 
+    /** Explain a late job that nobody is assigned to. Assigned jobs: the technician does it. */
+    public function explainDelay(Request $request): Response
+    {
+        $id = (int) $request->param('id');
+        $booking = $this->app->bookings()->find($id);
+        if ($booking === null) {
+            return $this->app->errorResponse(404);
+        }
+        if ($booking['technician_id'] !== null || !$this->app->booking()->needsDelayReason($booking)) {
+            $this->flash('error', $booking['technician_id'] !== null
+                ? 'The assigned technician has to explain this delay, from the job board.'
+                : 'This booking doesn’t need a delay reason.');
+
+            return $this->redirect("/admin/bookings/{$id}");
+        }
+        $data = $request->only(['delay_reason']);
+        $validator = Validator::make($data, ['delay_reason' => 'required|min:10|max:1000'], ['delay_reason' => 'Reason for the delay']);
+        if ($validator->fails()) {
+            return $this->backWithErrors($request, $validator->errors(), "/admin/bookings/{$id}#delay");
+        }
+        $this->recordDelay($booking, $data['delay_reason']);
+        $this->flash('success', 'Delay reason saved and sent to the customer.');
+
+        return $this->redirect("/admin/bookings/{$id}");
+    }
+
+    /** Answer a customer's question about a delay. */
+    public function answerConcern(Request $request): Response
+    {
+        $id = (int) $request->param('id');
+        $booking = $this->app->bookings()->find($id);
+        $concern = $booking === null ? null : $this->app->concerns()->forBooking($id);
+        if ($booking === null || $concern === null) {
+            return $this->app->errorResponse(404);
+        }
+        $data = $request->only(['response']);
+        $validator = Validator::make($data, ['response' => 'required|min:10|max:2000'], ['response' => 'Your answer']);
+        if ($validator->fails()) {
+            return $this->backWithErrors($request, $validator->errors(), "/admin/bookings/{$id}#concern");
+        }
+        $this->app->concerns()->answer($id, $data['response'], $this->userId());
+        $this->app->audit('booking.concern_answered', (string) $booking['reference']);
+        $this->emailCustomer($booking, "Our answer about your delay: {$booking['reference']}", 'concern-answer', ['response' => $data['response']]);
+        $this->flash('success', 'Answer sent to the customer.');
+
+        return $this->redirect("/admin/bookings/{$id}#concern");
+    }
+
     public function exportBookings(Request $request): Response
     {
         $result = $this->app->bookings()->search($this->filters($request), 1, 0);
-        $rows = [['Reference', 'Status', 'Date', 'Time', 'Service', 'Customer', 'Email', 'Phone', 'Vehicle', 'Plate', 'Mileage', 'Technician', 'Notes', 'Work notes', 'Created']];
+        $rows = [['Reference', 'Status', 'Date', 'Time', 'Service', 'Customer', 'Email', 'Phone', 'Vehicle', 'Plate', 'Mileage', 'Technician', 'Notes', 'Work notes', 'Cancellation reason', 'Delay reason', 'Created']];
         foreach ($result['rows'] as $b) {
             $rows[] = [
                 $b['reference'], $b['status'], $b['booking_date'], $b['booking_time'],
                 $this->app->booking()->serviceName((string) $b['service']), $b['name'], $b['email'], $b['phone'],
                 trim($b['vehicle_year'] . ' ' . $b['vehicle_make'] . ' ' . $b['vehicle_model']), $b['plate'], $b['mileage'],
-                $b['technician_name'], $b['notes'], $b['work_notes'], $b['created_at'],
+                $b['technician_name'], $b['notes'], $b['work_notes'], $b['cancellation_reason'], $b['delay_reason'], $b['created_at'],
             ];
         }
 

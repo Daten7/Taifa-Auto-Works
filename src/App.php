@@ -11,6 +11,7 @@ use CareKar\Http\Session;
 use CareKar\Repositories\AuditLogRepository;
 use CareKar\Repositories\BookingRepository;
 use CareKar\Repositories\CalendarRepository;
+use CareKar\Repositories\ConcernRepository;
 use CareKar\Repositories\MessageRepository;
 use CareKar\Repositories\PrivacyRequestRepository;
 use CareKar\Repositories\TimeEntryRepository;
@@ -23,6 +24,7 @@ use CareKar\Services\HolidayCalendar;
 use CareKar\Services\MaintenancePlanner;
 use CareKar\Services\PrivacyService;
 use CareKar\Services\RetentionService;
+use CareKar\Services\ServiceMatcher;
 use CareKar\Support\Logger;
 use CareKar\Support\Mailer;
 use CareKar\Support\Throttle;
@@ -159,6 +161,16 @@ final class App
         return $this->shared(BookingRepository::class, fn () => new BookingRepository($this->db()));
     }
 
+    public function concerns(): ConcernRepository
+    {
+        return $this->shared(ConcernRepository::class, fn () => new ConcernRepository($this->db()));
+    }
+
+    public function serviceMatcher(): ServiceMatcher
+    {
+        return $this->shared(ServiceMatcher::class, fn () => new ServiceMatcher((array) $this->config->get('site.services')));
+    }
+
     public function messages(): MessageRepository
     {
         return $this->shared(MessageRepository::class, fn () => new MessageRepository($this->db()));
@@ -178,6 +190,7 @@ final class App
             (int) $this->config->get('booking.capacity'),
             (int) $this->config->get('booking.days_ahead'),
             $this->holidays(),
+            $this->serviceMatcher(),
         ));
     }
 
@@ -208,7 +221,7 @@ final class App
     {
         return $this->shared(PrivacyService::class, fn () => new PrivacyService(
             $this->db(), $this->users(), $this->vehicles(), $this->bookings(), $this->messages(),
-            $this->timeEntries(), $this->privacyRequests(), (array) $this->config->get('site'),
+            $this->timeEntries(), $this->privacyRequests(), $this->concerns(), (array) $this->config->get('site'),
         ));
     }
 

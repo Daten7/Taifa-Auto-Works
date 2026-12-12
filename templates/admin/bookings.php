@@ -1,7 +1,7 @@
 <?php
 /**
  * @var array $filters @var list<array> $rows @var int $total @var int $page @var int $pages
- * @var CareKar\Services\BookingService $booking
+ * @var CareKar\Services\BookingService $booking @var bool $closedHidden
  */
 $title = 'Bookings';
 $noindex = true;
@@ -37,8 +37,12 @@ $query = static fn (array $extra = []): string => http_build_query(array_filter(
             </div>
         </form>
 
+        <?php if ($closedHidden): ?>
+            <p class="hint list-note">Showing current work. Completed and cancelled bookings are kept in the database: search for the customer, or filter, to see them.</p>
+        <?php endif; ?>
+
         <?php if ($rows === []): ?>
-            <div class="empty"><?= icon('calendar') ?><p>No bookings match these filters.</p></div>
+            <div class="empty"><?= icon('calendar') ?><p><?= $closedHidden ? 'No current bookings.' : 'No bookings match this search.' ?></p></div>
         <?php else: ?>
             <?php require __DIR__ . '/_booking-table.php'; ?>
             <?php if ($pages > 1): ?>

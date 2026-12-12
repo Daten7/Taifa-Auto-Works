@@ -55,7 +55,7 @@ require __DIR__ . '/../partials/portal-nav.php';
         </form>
 
         <div class="card" id="your-data">
-            <h2 class="h4"><?= icon('shield') ?> Your data</h2>
+            <h2 class="h4 icon-title"><?= icon('shield') ?> Your data</h2>
             <p>Download a copy of everything we hold about you: your profile, cars, bookings, messages and newsletter sign-up, with what we use it for and who receives it.</p>
             <a class="btn btn--ghost" href="/account/data/export"><?= icon('download') ?> Download my data (JSON)</a>
             <p class="hint">To correct your email address or anything else you can’t edit here, use the <a href="/privacy#request">privacy request form</a>.
@@ -66,7 +66,7 @@ require __DIR__ . '/../partials/portal-nav.php';
             <form class="card form form--danger" id="delete" method="post" action="/account/delete" novalidate
                   data-confirm="Delete your account and personal data? This can't be undone.">
                 <?= csrf_field() ?>
-                <h2 class="h4"><?= icon('trash') ?> Delete my account</h2>
+                <h2 class="h4 icon-title"><?= icon('trash') ?> Delete my account</h2>
                 <p>This permanently deletes your account, your saved cars, your messages and your newsletter sign-up, and cancels upcoming bookings.
                     Records of completed jobs are kept for tax purposes, but your name, contact details and number plate are removed from them.</p>
                 <div class="field">

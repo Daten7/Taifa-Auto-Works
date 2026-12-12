@@ -46,12 +46,12 @@ on Saturdays.
 |---|---|
 | **Home** `/` | Hero with quick booking, featured services, "how it works", maintenance-planner teaser, reviews, FAQ |
 | **Services** `/services` | 10 services with what's included and typical time, each with a "Book" button |
-| **Book a service** `/book` | 4-step booking form: live slot availability, opening hours, Ghana public holidays (calculated, including Easter and Farmers' Day), staff-set closures listed in advance, per-slot capacity, consent to the privacy notice and terms, instant reference (e.g. `CK-7F3K9Q`), confirmation email |
+| **Book a service** `/book` | 4-step booking form: live slot availability, opening hours, Ghana public holidays (calculated, including Easter and Farmers' Day), staff-set closures listed in advance, per-slot capacity, a **service check** that stops the booking when the problem described belongs to another service (and offers to switch), consent to the privacy notice and terms, instant reference (e.g. `CK-7F3K9Q`), confirmation email |
 | **Maintenance planner** `/maintenance` | Enter your mileage → see what is due now, due soon or not yet due (tuned for hot, dusty conditions) |
 | **About** `/about` | Promise, team, workshop |
 | **Contact** `/contact` | Call / WhatsApp / email cards, contact form, OpenStreetMap map that loads only when clicked |
 | **Privacy** `/privacy` | Full privacy notice under Act 843 (what, why, legal basis, recipients, retention, rights) and a **data-rights request form** |
-| **Terms** `/terms` | Booking, quotes, cancellation, warranty and company details |
+| **Terms** `/terms` | Customer rights **and responsibilities**, booking, quotes, late jobs, cancellation, warranty and company details |
 | Newsletter (footer) | Car-care tips sign-up with **double opt-in** and one-click unsubscribe (`/newsletter/unsubscribe`) |
 | `/.well-known/security.txt` | Where to report security issues (RFC 9116) |
 
@@ -61,23 +61,32 @@ on Saturdays.
 - Per-car **maintenance plan**: what is due, worked out from mileage and last service
 - Book for a saved car in one click; the visit then counts toward that car's **service history**
 - See upcoming bookings and cancel them online (until the day before)
-- Service history with the technicians' work notes
+- Service history with the technicians' work notes, or the reason a booking was cancelled
+- **Late jobs**: see the reason, question it, then accept or reject the workshop's answer
 - **Download my data** (JSON) and **delete my account** in *Account settings*
 
 ### Staff portal (`/staff`)
 - **Clock in / clock out**, with today's and this week's hours
-- **Job board**: today's bookings with customer, car and notes
+- **Job board**: today's bookings, plus unfinished earlier ones, with customer, car and notes
+- Only the **assigned technician** can start and complete a job. Any technician can take an
+  unassigned one.
+- A job over its usual time needs a **reason**, which is emailed to the customer. It can't be
+  completed without one.
 - Start a job, add work notes and the odometer reading, then **complete & notify**. This emails
   the customer and updates their car's mileage and last-service date.
 - Tomorrow's schedule
 
 ### Admin (`/admin`)
 - Overview: today's bookings, bookings awaiting confirmation, bookings in progress, unread
-  messages, customers, newsletter subscribers, who is on the clock, popular services this month
+  messages, customers, newsletter subscribers, who is on the clock, popular services this month,
+  and **Delays to deal with** (late jobs without a reason, customers' questions)
 - **Bookings**: search (reference, name, phone, email, plate), filter (status, dates), paginate,
-  **CSV export**
-- Booking detail: change status, assign a technician, reschedule, add work notes, email the
-  customer automatically
+  **CSV export**. Completed and cancelled bookings leave the list after a day; search or filter
+  to find them.
+- Booking detail: confirm or cancel, assign a technician, add work notes, email the customer
+  automatically. Cancelling needs a **reason**, which the customer receives. The date and time are
+  the customer's choice and can't be edited. Starting and completing is the technician's job.
+- Explain the delay on unassigned late jobs, and answer customers' questions about delays
 - **Messages** inbox (mark read or unread, delete)
 - **Customers** list with car and booking counts
 - **Staff**: create technician or admin accounts, deactivate or re-activate them
@@ -87,13 +96,16 @@ on Saturdays.
   extra days (Eid, staff training) or reopen a holiday that was moved, with a warning about
   bookings already on that day.
 - **Privacy** (`/admin/privacy`): data-rights requests with their legal deadlines (40 days, 21
-  for objections), look up / export / erase a person's data, the **compliance checklist**,
+  for objections), look up / export / erase a person's data (a customer account only after
+  2 years without a sign-in or booking), the **compliance checklist**,
   *Run clean-up now* for retention, and the **audit log** (`/admin/audit`)
 
 ### Under the hood
 - Mobile-first, accessible layout (skip link, labels, focus states, `aria-live` updates,
   reduced-motion support) with no CSS or JS framework
-- Works without JavaScript; JS only enhances (live slot availability, mobile menu, confirmations)
+- Works without JavaScript; JS only enhances (live slot availability, live service check, mobile
+  menu, confirmations)
+- Notifications disappear by themselves after 5 seconds (they wait while hovered or focused)
 - SEO: unique titles and descriptions, canonical URLs, Open Graph, `AutoRepair` JSON-LD,
   `sitemap.xml`, `robots.txt`
 - Email notifications (customer and workshop), logged locally or sent through any SMTP provider
@@ -162,8 +174,8 @@ one-line change. Without a heavy framework there are only 2 runtime dependencies
 │   ├── App.php             kernel: services, middleware, security headers, errors
 │   ├── Routes.php          every URL in one place
 │   ├── Controllers/        Page, Booking, Contact, Auth, Account, Staff, Admin, Calendar, Privacy
-│   ├── Repositories/       SQL for users, vehicles, bookings, messages, time entries, calendar, audit log, privacy requests
-│   ├── Services/           Auth, BookingService (slots/rules), HolidayCalendar, MaintenancePlanner,
+│   ├── Repositories/       SQL for users, vehicles, bookings, messages, time entries, calendar, audit log, privacy requests, delay questions
+│   ├── Services/           Auth, BookingService (slots/rules/late jobs), ServiceMatcher, HolidayCalendar, MaintenancePlanner,
 │   │                       PrivacyService (export/erase), RetentionService, ComplianceChecker
 │   ├── Http/               Request, Response, Router, Session
 │   └── Support/            Validator, View, Mailer, Logger, Throttle
@@ -249,7 +261,7 @@ registers accounts):
 ```bash
 docker compose exec -u www-data -e ADMIN_PASSWORD=smoke-admin-password-1 app \
   php bin/create-admin.php "Smoke Admin" smoke-admin@example.com
-SMOKE_BASE_URL=http://localhost:8080 composer smoke      # 78 checks (the newsletter-confirmation and PHP-warning checks need a local server)
+SMOKE_BASE_URL=http://localhost:8080 composer smoke      # 90 checks (the newsletter-confirmation and PHP-warning checks need a local server)
 docker compose logs app | grep -i "php warning"          # should print nothing
 ```
 Tested with Docker Desktop 29.10 and Compose v5.8, on both SQLite and MariaDB 11.8.
@@ -267,10 +279,11 @@ read booking confirmations without any mail server. Under Docker Compose, emails
    The reference appears on screen and in `storage/logs/mail-YYYY-MM-DD.log`.
 2. **Customer:** register (or use the demo customer) → *My garage* → *Add a car* → see its
    maintenance plan → *Book for this car* → cancel from *Upcoming bookings*.
-3. **Staff:** sign in as the technician → *Clock in* → work through *Today's jobs* → *Complete &
-   notify*.
+   To see the service check, choose *Oil & Filter Change* and write "the brakes squeal".
+3. **Staff:** sign in as the technician → *Clock in* → *Start job* → *Complete & notify*. If the
+   job is over its usual time, give the reason first.
 4. **Admin:** sign in as admin → *Overview* → open a booking → set it to *Confirmed* and assign
-   a technician (the customer is emailed) → *Export CSV* → *Staff* to add real technicians.
+   a technician (the customer is emailed), or to *Cancelled* with a reason → *Export CSV* → *Staff* to add real technicians.
 5. **Holidays:** *Admin → Calendar* → close a day (for example Eid once it is announced) → try to
    book it as a customer: it is refused and listed under "Closed days coming up".
 6. **Privacy:** submit a request on `/privacy` → *Admin → Privacy* shows it with its deadline →
@@ -324,6 +337,9 @@ legal details, retention periods, services, maintenance intervals, team, reviews
 | `slot_minutes`, `last_slot_before_close` | Slot length (60) and how long before closing the last slot starts (120) |
 | `holidays` | Ghana's fixed holidays, Easter offsets, Farmers' Day and the weekend → Monday rule. One-off closures and Eid go in *Admin → Calendar* |
 | `legal` | Company name, registration number, TIN, **DPC registration number and expiry**, privacy and security email, Data Protection Supervisor |
+| `services` → `max_minutes` | Longest usual time, in opening hours, before a job counts as late (`null` = never) |
+| `services` → `keywords`, `accepts_any_problem` | Words that tie a problem to a service, used by the service check on the booking form |
+| `admin` | `closed_bookings_visible_days` (1): how long closed bookings stay on the Bookings page. `erase_after_inactive_years` (2): how long a customer must be inactive before an admin can erase the account |
 | `retention` | How long each kind of data is kept (see [docs/COMPLIANCE.md](docs/COMPLIANCE.md#retention-periods)) |
 
 ---
@@ -337,8 +353,8 @@ composer check      # = composer lint + composer test + composer smoke
 | Command | What it checks |
 |---|---|
 | `composer lint` | Every PHP file parses (`php -l`) |
-| `composer test` | 57 PHPUnit tests: validation, booking slots and hours, Ghana holidays (Easter, Farmers' Day, weekend → Monday), calendar overrides, consent, capacity, vehicle ownership, data export and erasure, retention, newsletter double opt-in, privacy-request deadlines, log redaction, maintenance planner, password hashing, login throttling, routing |
-| `composer smoke` | **83 end-to-end checks** over real HTTP against a temporary database: every page, 404s, legacy redirects, `/health`, `security.txt`, security headers, cookie flags, hours, holidays, booking (CSRF, validation, closed days, consent, capacity, honeypot, HTML escaping), registration, cars, cancellation, access control (403/404), admin, staff closures, clock in/out, contact, newsletter double opt-in and unsubscribe, privacy requests, data export, account deletion, retention, audit log, CSV exports, and **no PHP warnings or deprecations** |
+| `composer test` | 80 PHPUnit tests: validation, service check, who may start, complete or cancel a job, late jobs and customer questions, admin erasure rule, booking slots and hours, Ghana holidays (Easter, Farmers' Day, weekend → Monday), calendar overrides, consent, capacity, vehicle ownership, data export and erasure, retention, newsletter double opt-in, privacy-request deadlines, log redaction, maintenance planner, password hashing, login throttling, routing |
+| `composer smoke` | **95 end-to-end checks** over real HTTP against a temporary database: every page, 404s, legacy redirects, `/health`, `security.txt`, security headers, cookie flags, hours, holidays, booking (CSRF, validation, closed days, consent, capacity, honeypot, HTML escaping), registration, cars, cancellation with a reason, service check, access control (403/404), admin, job start and completion, staff closures, clock in/out, contact, newsletter double opt-in and unsubscribe, privacy requests, data export, account deletion, retention, audit log, CSV exports, and **no PHP warnings or deprecations** |
 
 Smoke-test against MariaDB/MySQL (the database must be **empty**):
 `DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_DATABASE=carekar_test DB_USERNAME=… DB_PASSWORD=… composer smoke`
@@ -405,8 +421,12 @@ reports health at `/health`, and logs to stdout and stderr (`docker logs carekar
 | Docker: forgot the admin password | `docker compose exec -u www-data app php bin/create-admin.php "Name" admin@yourdomain.com` (it prompts for a new password). |
 | Docker: `port is already allocated` | Change `"8080:80"` in `compose.yaml`, or stop whatever is using the port. |
 | Docker on Windows is very slow | Keep the project inside the WSL 2 filesystem (`\\wsl$\…`), not on `C:\`. |
-| `no such table: calendar_overrides` / `no such column: terms_accepted_at` | The database was created before the migrations were added. Run `php bin/migrate.php` (Docker runs it on start). |
+| `no such table: booking_concerns` / `no such column: terms_accepted_at` (or similar) | The database was created before the migrations were added. Run `php bin/migrate.php` (Docker runs it on start). |
 | A booking date says "We're closed on … (Eid al-Fitr …)" but you are open | It comes from *Admin → Calendar*. Delete that entry, or add an *Open* entry for a moved holiday. |
+| A booking is refused: "Your description sounds like …" | The problem matches another service. Choose that service, or *Computer Diagnostics* if unsure. If the check is wrong, adjust that service's `keywords` in `config/site.php`. |
+| A completed or cancelled booking isn't on the Bookings page | It leaves the list after a day. Search the customer's name, phone, plate or reference, or filter by status. |
+| *Start* or *Complete* is missing on the job board | Only the assigned technician sees them. Admins assign the job from the booking page; the account must have the *staff* role. |
+| *Erase* is missing for a customer | The account is still active. The page shows the date it can be erased from. The customer can delete it at any time in *Account settings*. |
 | Newsletter subscribers missing from the CSV | Only **confirmed** sign-ups are exported. The person must click the link in the confirmation email (locally it's in `storage/logs/mail-YYYY-MM-DD.log` or Mailpit). Unconfirmed sign-ups are deleted after 30 days. |
 | Admin overview shows "compliance items need attention" | Open *Admin → Privacy*: each warning says which setting to fill in. They are expected locally until you add your DPC number, contact details and providers. |
 | Retention never seems to run | It runs on the first request of the day unless `RETENTION_AUTO=false`. Run it by hand: `php bin/retention.php` (**Docker:** `docker compose exec -u www-data app php bin/retention.php`). `storage/` must be writable for its `retention.json` state file. |

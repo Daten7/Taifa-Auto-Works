@@ -3,7 +3,8 @@
  *  - mobile navigation        - sticky header shadow
  *  - booking slot availability (GET /api/slots?date=YYYY-MM-DD)
  *  - saved-vehicle autofill   - confirm dialogs (data-confirm)
- *  - dismissible alerts       - show/hide password
+ *  - notifications that disappear by themselves - show/hide password
+ *  - check that the problem described fits the chosen service (POST /api/service-check)
  *  - reveal-on-scroll animation (respects reduced motion)
  *  - contact map loaded only on request (privacy: no third-party request until asked)
  */
@@ -59,10 +60,25 @@
         window.addEventListener('scroll', onScroll, { passive: true });
     }
 
-    /* Dismissible alerts */
-    document.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-dismiss]');
-        if (btn) btn.closest('[data-dismissible]')?.remove();
+    /* Notifications: gone after 5 seconds. The clock stops while one is hovered or focused, so
+       there is time to read it or follow its link. */
+    const TOAST_MS = 5000;
+    document.querySelectorAll('[data-toast]').forEach((toast) => {
+        let timer;
+        const leave = () => {
+            toast.classList.add('is-leaving');
+            setTimeout(() => toast.remove(), 300);
+        };
+        const start = () => {
+            clearTimeout(timer);
+            timer = setTimeout(leave, TOAST_MS);
+        };
+        const pause = () => clearTimeout(timer);
+        toast.addEventListener('pointerenter', pause);
+        toast.addEventListener('pointerleave', start);
+        toast.addEventListener('focusin', pause);
+        toast.addEventListener('focusout', start);
+        start();
     });
 
     /* Confirm before destructive actions: data-confirm on the form or on the submit button */
@@ -164,6 +180,68 @@
                 status.textContent = 'Could not check availability right now. Choose a time and we will confirm it.';
             }
         };
+
+        /* Problem description vs chosen service: warn while typing and stop the form until it is
+           fixed. The server makes the same check when the booking is submitted. */
+        const problemField = form.querySelector('[data-service-check]');
+        if (problemField) {
+            const notes = problemField.querySelector('textarea');
+            const box = problemField.querySelector('[data-service-mismatch]');
+            const text = problemField.querySelector('[data-service-mismatch-text]');
+            const switchBtn = problemField.querySelector('[data-service-switch]');
+            let suggestion = null;
+            let timer;
+            let latest = 0;
+
+            const show = (found) => {
+                suggestion = found;
+                box.hidden = !found;
+                notes.removeAttribute('aria-invalid');
+                if (found) {
+                    notes.setAttribute('aria-invalid', 'true');
+                    text.textContent = found.message;
+                    switchBtn.textContent = `Switch to ${found.name}`;
+                }
+                problemField.querySelector('.field-error')?.remove(); // the server's earlier message
+            };
+            const check = async () => {
+                const request = ++latest;
+                const service = form.querySelector('input[name="service"]:checked')?.value;
+                if (!service || notes.value.trim() === '') {
+                    show(null);
+                    return;
+                }
+                try {
+                    const res = await fetch('/api/service-check', {
+                        method: 'POST',
+                        headers: { Accept: 'application/json' },
+                        body: new URLSearchParams({ service, notes: notes.value }),
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (request === latest) show(data.suggestion);
+                } catch { /* offline: the server checks on submit */ }
+            };
+            notes.addEventListener('input', () => {
+                clearTimeout(timer);
+                timer = setTimeout(check, 500);
+            });
+            form.querySelectorAll('input[name="service"]').forEach((radio) => radio.addEventListener('change', check));
+            switchBtn.addEventListener('click', () => {
+                const radio = [...form.querySelectorAll('input[name="service"]')].find((r) => r.value === suggestion?.slug);
+                if (!radio) return;
+                radio.checked = true;
+                radio.focus();
+                check();
+            });
+            form.addEventListener('submit', (e) => {
+                if (!suggestion) return;
+                e.preventDefault();
+                notes.focus();
+                box.scrollIntoView({ block: 'center' });
+            });
+            if (notes.value) check();
+        }
 
         dateInput?.addEventListener('change', load);
         if (dateInput?.value) load();

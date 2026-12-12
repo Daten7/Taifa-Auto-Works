@@ -29,6 +29,7 @@ final class BookingService
         private int $capacity,
         private int $daysAhead,
         private HolidayCalendar $calendar,
+        private ServiceMatcher $matcher,
     ) {
     }
 
@@ -222,6 +223,14 @@ final class BookingService
             'plate' => 'Number plate', 'booking_date' => 'Date', 'booking_time' => 'Time', 'service' => 'service',
         ]);
 
+        // The problem described and the service chosen must agree (see the booking terms).
+        if (!isset($validator->errors()['service']) && trim($input['notes'] ?? '') !== '') {
+            $mismatch = $this->matcher->mismatch($input['service'] ?? '', $input['notes']);
+            if ($mismatch !== null) {
+                $validator->addError('notes', $mismatch['message']);
+            }
+        }
+
         // The booking notice (Act 843 s.23, s.27(2)) and terms must be accepted, and the person
         // confirms they are an adult or have a parent's or guardian's permission (s.37).
         if (($input['accept_terms'] ?? '') !== '1') {
@@ -292,6 +301,131 @@ final class BookingService
     {
         return in_array($booking['status'], ['pending', 'confirmed'], true)
             && (string) $booking['booking_date'] > now()->format('Y-m-d');
+    }
+
+    // ------------------------------------------------------------ who may change what
+
+    /**
+     * Statuses an admin may set from the current one. Starting and finishing a job belong to the
+     * technician (canWorkOn), so "in the workshop" and "completed" are never offered.
+     *
+     * @return list<string>
+     */
+    public function adminStatuses(string $current): array
+    {
+        return match ($current) {
+            'pending', 'confirmed' => ['pending', 'confirmed', 'cancelled'],
+            'in_progress' => ['in_progress', 'cancelled'],
+            'cancelled' => ['cancelled', 'confirmed'],
+            default => [$current],
+        };
+    }
+
+    /** Why a cancelled booking can't be reinstated in its original slot, or null if it can. @param array<string, mixed> $booking */
+    public function reinstateProblem(array $booking): ?string
+    {
+        $day = new DateTimeImmutable((string) $booking['booking_date']);
+        if ($day < now()->setTime(0, 0)) {
+            return 'This booking’s date has passed. Ask the customer to book a new time.';
+        }
+        if ($this->isClosed($day)) {
+            return 'The workshop is closed on this booking’s date. Ask the customer to book a new time.';
+        }
+        if (($this->bookings->slotCounts((string) $booking['booking_date'])[$booking['booking_time']] ?? 0) >= $this->capacity) {
+            return 'This booking’s slot has since been filled. Ask the customer to book a new time.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Only the assigned technician starts and finishes a job; any technician may pick up an
+     * unassigned one. Admins assign jobs but don't work on them.
+     *
+     * @param array<string, mixed> $booking
+     * @param array<string, mixed> $user
+     */
+    public function canWorkOn(array $booking, array $user): bool
+    {
+        return ($user['role'] ?? '') === 'staff'
+            && ($booking['technician_id'] === null || (int) $booking['technician_id'] === (int) $user['id']);
+    }
+
+    // ------------------------------------------------------------ late jobs
+
+    /**
+     * When the job should be finished: the usual time for the service, counted in opening hours
+     * from when work started (or from the booked slot if it hasn't). Null = no usual time.
+     *
+     * @param array<string, mixed> $booking
+     */
+    public function dueAt(array $booking): ?DateTimeImmutable
+    {
+        $minutes = $this->services()[$booking['service']]['max_minutes'] ?? null;
+        if ($minutes === null) {
+            return null;
+        }
+        $from = new DateTimeImmutable((string) ($booking['started_at'] ?? "{$booking['booking_date']} {$booking['booking_time']}"));
+
+        return $this->addOpeningMinutes($from, (int) $minutes);
+    }
+
+    /** Has the job gone over (or did it finish over) its usual time? @param array<string, mixed> $booking */
+    public function isLate(array $booking): bool
+    {
+        if ($booking['status'] === 'cancelled') {
+            return false;
+        }
+        if ($booking['status'] === 'completed') {
+            // Without both times (jobs from before they were recorded) lateness can't be judged.
+            if (empty($booking['started_at']) || empty($booking['closed_at'])) {
+                return false;
+            }
+            $end = new DateTimeImmutable((string) $booking['closed_at']);
+        } else {
+            $end = now();
+        }
+        $due = $this->dueAt($booking);
+
+        return $due !== null && $end > $due;
+    }
+
+    /** A late job, or one whose delay was explained earlier: the customer may question it. @param array<string, mixed> $booking */
+    public function wasDelayed(array $booking): bool
+    {
+        return $booking['status'] !== 'cancelled' && (!empty($booking['delay_reason']) || $this->isLate($booking));
+    }
+
+    /** Late, with nobody having said why. @param array<string, mixed> $booking */
+    public function needsDelayReason(array $booking): bool
+    {
+        return $booking['status'] !== 'completed' && empty($booking['delay_reason']) && $this->isLate($booking);
+    }
+
+    /** @return list<array<string, mixed>> late jobs still waiting for a reason */
+    public function unexplainedDelays(): array
+    {
+        return array_values(array_filter($this->bookings->unfinishedUpTo(now()->format('Y-m-d')), $this->needsDelayReason(...)));
+    }
+
+    /** $from plus $minutes of opening time, skipping nights, Sundays, holidays and closures. */
+    private function addOpeningMinutes(DateTimeImmutable $from, int $minutes): DateTimeImmutable
+    {
+        $day = $from->setTime(0, 0);
+        for ($i = 0; $i < 60; $i++, $day = $day->modify('+1 day')) {
+            if ($this->isClosed($day)) {
+                continue;
+            }
+            [$open, $close] = $this->site['hours'][(int) $day->format('N')];
+            $start = max($from, $day->modify($open));
+            $available = intdiv($day->modify($close)->getTimestamp() - $start->getTimestamp(), 60);
+            if ($available >= $minutes) {
+                return $start->modify("+{$minutes} minutes");
+            }
+            $minutes -= max(0, $available);
+        }
+
+        return $day;
     }
 
     private function minutes(string $hhmm): int

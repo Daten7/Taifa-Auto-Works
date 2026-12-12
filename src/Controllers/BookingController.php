@@ -33,7 +33,8 @@ final class BookingController extends Controller
         if ($this->isBot($request)) {
             return $this->redirect('/'); // silently drop spam
         }
-        if ($this->rateLimited($request, 'booking', 6, 3600)) {
+        // Refused attempts count too, so leave room to correct the form a few times.
+        if ($this->rateLimited($request, 'booking', 15, 3600)) {
             $this->flash('error', 'Too many bookings from your connection. Please call us instead.');
 
             return $this->redirect('/book');
@@ -80,6 +81,14 @@ final class BookingController extends Controller
             'booking' => $booking,
             'serviceName' => $this->app->booking()->serviceName((string) $booking['service']),
         ]);
+    }
+
+    /** JSON check while the form is being filled in: does the description fit the chosen service? */
+    public function serviceCheck(Request $request): Response
+    {
+        $mismatch = $this->app->serviceMatcher()->mismatch($request->input('service'), mb_substr($request->input('notes'), 0, 1000));
+
+        return Response::json(['ok' => $mismatch === null, 'suggestion' => $mismatch]);
     }
 
     /** JSON availability for the date picker: /api/slots?date=YYYY-MM-DD */

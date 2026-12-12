@@ -11,6 +11,8 @@ final class BookingRepository
     public const STATUSES = ['pending', 'confirmed', 'in_progress', 'completed', 'cancelled'];
     /** Statuses that occupy a workshop slot. */
     public const ACTIVE = ['pending', 'confirmed', 'in_progress'];
+    /** Finished with: kept in the database, but left out of the default admin list. */
+    public const CLOSED = ['completed', 'cancelled'];
 
     public function __construct(private PDO $db)
     {
@@ -112,6 +114,30 @@ final class BookingRepository
         return $stmt->fetchAll();
     }
 
+    /** @return list<array<string, mixed>> jobs started on an earlier day and not finished yet */
+    public function carriedOver(string $today): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT b.*, t.name AS technician_name FROM bookings b LEFT JOIN users t ON t.id = b.technician_id
+             WHERE b.booking_date < ? AND b.status = 'in_progress' ORDER BY b.booking_date, b.booking_time, b.id"
+        );
+        $stmt->execute([$today]);
+
+        return $stmt->fetchAll();
+    }
+
+    /** @return list<array<string, mixed>> unfinished bookings whose slot is today or earlier (candidates for "late") */
+    public function unfinishedUpTo(string $date): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT b.*, t.name AS technician_name FROM bookings b LEFT JOIN users t ON t.id = b.technician_id
+             WHERE b.booking_date <= ? AND b.status IN ('pending', 'confirmed', 'in_progress') ORDER BY b.booking_date, b.booking_time"
+        );
+        $stmt->execute([$date]);
+
+        return $stmt->fetchAll();
+    }
+
     /** @return list<array<string, mixed>> */
     public function upcoming(string $fromDate, string $toDate, int $limit = 20): array
     {
@@ -128,7 +154,8 @@ final class BookingRepository
     /**
      * Filtered, paginated list for the admin area and CSV export.
      *
-     * @param array{status?: string, from?: string, to?: string, q?: string} $filters
+     * @param array{status?: string, from?: string, to?: string, q?: string, hide_closed_before?: string} $filters
+     *        hide_closed_before: leave out bookings completed or cancelled before this date-time
      * @return array{rows: list<array<string, mixed>>, total: int}
      */
     public function search(array $filters, int $page = 1, int $perPage = 25): array
@@ -149,7 +176,7 @@ final class BookingRepository
     }
 
     /**
-     * @param array{status?: string, from?: string, to?: string, q?: string} $filters
+     * @param array{status?: string, from?: string, to?: string, q?: string, hide_closed_before?: string} $filters
      * @return array{0: string, 1: list<string>}
      */
     private function filterSql(array $filters): array
@@ -174,20 +201,43 @@ final class BookingRepository
             array_push($params, $like, $like, $like, $like, $like);
         }
 
+        if (!empty($filters['hide_closed_before'])) {
+            $clauses[] = "(b.status NOT IN ('completed', 'cancelled') OR b.closed_at >= ?)";
+            $params[] = $filters['hide_closed_before'];
+        }
+
         return [$clauses === [] ? '' : 'WHERE ' . implode(' AND ', $clauses), $params];
     }
 
-    /** @param array<string, mixed> $fields column => value (columns are whitelisted) */
+    /**
+     * Setting the status also keeps started_at and closed_at right: started_at is stamped once,
+     * closed_at when the booking is completed or cancelled (and cleared if it is reopened).
+     *
+     * @param array<string, mixed> $fields column => value (columns are whitelisted)
+     */
     public function update(int $id, array $fields): void
     {
-        $allowed = ['status', 'technician_id', 'booking_date', 'booking_time', 'work_notes', 'mileage'];
+        $allowed = ['status', 'technician_id', 'work_notes', 'mileage', 'cancellation_reason', 'delay_reason', 'delay_reason_at', 'delay_reason_by'];
         $fields = array_intersect_key($fields, array_flip($allowed));
         if ($fields === []) {
             return;
         }
         $set = implode(', ', array_map(static fn (string $c): string => "{$c} = ?", array_keys($fields)));
+        $params = array_values($fields);
+        $now = now_string();
+        if (($fields['status'] ?? null) === 'in_progress') {
+            $set .= ', started_at = COALESCE(started_at, ?)';
+            $params[] = $now;
+        }
+        if (isset($fields['status'])) {
+            $closed = in_array($fields['status'], self::CLOSED, true);
+            $set .= $closed ? ', closed_at = COALESCE(closed_at, ?)' : ', closed_at = NULL';
+            if ($closed) {
+                $params[] = $now;
+            }
+        }
         $this->db->prepare("UPDATE bookings SET {$set}, updated_at = ? WHERE id = ?")
-            ->execute([...array_values($fields), now_string(), $id]);
+            ->execute([...$params, $now, $id]);
     }
 
     /** @return array<string, int> status => count */
@@ -261,12 +311,16 @@ final class BookingRepository
         $now = now_string();
         $stmt = $this->db->prepare(
             "UPDATE bookings SET name = 'Removed', email = '', phone = '', plate = '', notes = NULL, work_notes = NULL,
+                    cancellation_reason = NULL, delay_reason = NULL,
                     user_id = NULL, vehicle_id = NULL, anonymised_at = ?, updated_at = ?
              WHERE id IN ({$in}) AND anonymised_at IS NULL"
         );
         $stmt->execute([$now, $now, ...$ids]);
+        $count = $stmt->rowCount();
+        // What the customer wrote about a delay, and the answer, are personal too.
+        $this->db->prepare("DELETE FROM booking_concerns WHERE booking_id IN ({$in})")->execute($ids);
 
-        return $stmt->rowCount();
+        return $count;
     }
 
     /**

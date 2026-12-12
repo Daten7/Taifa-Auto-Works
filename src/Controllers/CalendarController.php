@@ -52,7 +52,7 @@ final class CalendarController extends Controller
         $affected = $isOpen ? [] : $this->app->bookings()->activeOnDate($data['day']);
         if ($affected !== []) {
             $refs = implode(', ', array_map(static fn (array $b): string => $b['reference'], $affected));
-            $this->flash('error', count($affected) . " booking(s) already exist on that day: {$refs}. Contact these customers to move them.");
+            $this->flash('error', count($affected) . " booking(s) already exist on that day: {$refs}. Cancel them with a reason so these customers can book another day.");
         }
         $this->flash('success', $message);
 

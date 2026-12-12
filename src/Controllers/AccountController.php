@@ -22,7 +22,10 @@ final class AccountController extends Controller
         $upcoming = [];
         $history = [];
         foreach ($this->app->bookings()->forUser($userId) as $booking) {
-            $isUpcoming = in_array($booking['status'], ['pending', 'confirmed', 'in_progress'], true) && $booking['booking_date'] >= $today;
+            $isUpcoming = $booking['status'] === 'in_progress'
+                || (in_array($booking['status'], ['pending', 'confirmed'], true) && $booking['booking_date'] >= $today);
+            $booking['delayed'] = $this->app->booking()->wasDelayed($booking);
+            $booking['concern'] = $booking['delayed'] ? $this->app->concerns()->forBooking((int) $booking['id']) : null;
             if ($isUpcoming) {
                 $upcoming[] = $booking;
             } else {
@@ -108,8 +111,8 @@ final class AccountController extends Controller
 
     public function cancelBooking(Request $request): Response
     {
-        $booking = $this->app->bookings()->find((int) $request->param('id'));
-        if ($booking === null || (int) $booking['user_id'] !== $this->userId()) {
+        $booking = $this->ownBooking($request);
+        if ($booking === null) {
             return $this->app->errorResponse(404);
         }
         if (!$this->app->booking()->canCustomerCancel($booking)) {
@@ -118,7 +121,7 @@ final class AccountController extends Controller
             return $this->redirect('/account');
         }
 
-        $this->app->bookings()->update((int) $booking['id'], ['status' => 'cancelled']);
+        $this->app->bookings()->update((int) $booking['id'], ['status' => 'cancelled', 'cancellation_reason' => 'Cancelled by the customer.']);
         $this->app->mailer()->send((string) $this->app->config->get('mail.notify'), "Booking cancelled by customer: {$booking['reference']}", 'booking-admin', [
             'booking' => array_merge($booking, ['status' => 'cancelled']),
             'serviceName' => $this->app->booking()->serviceName((string) $booking['service']),
@@ -127,6 +130,77 @@ final class AccountController extends Controller
         $this->flash('success', "Booking {$booking['reference']} has been cancelled.");
 
         return $this->redirect('/account');
+    }
+
+    /** Question a delay: no reason was given, or the reason isn't good enough for the customer. */
+    public function raiseConcern(Request $request): Response
+    {
+        $booking = $this->ownBooking($request);
+        if ($booking === null) {
+            return $this->app->errorResponse(404);
+        }
+        $id = (int) $booking['id'];
+        if (!$this->app->booking()->wasDelayed($booking) || $this->app->concerns()->forBooking($id) !== null) {
+            $this->flash('error', 'You can question a delay once, when a job has gone over its usual time.');
+
+            return $this->redirect('/account');
+        }
+        $data = $request->only(['concern']);
+        $validator = Validator::make($data, ['concern' => 'required|min:10|max:2000'], ['concern' => 'Your question']);
+        if ($validator->fails()) {
+            return $this->backWithErrors($request, $validator->errors() + ['booking' => (string) $id], "/account#delay-{$id}",
+                "{$booking['reference']}: " . $validator->errors()['concern']);
+        }
+        $this->app->concerns()->create($id, $data['concern']);
+        $this->app->audit('booking.concern_raised', (string) $booking['reference']);
+        $this->notifyShopOfConcern($booking, 'Customer questions a delay', $data['concern']);
+        $this->flash('success', 'Your question has been sent. We will answer by email and on this page.');
+
+        return $this->redirect("/account#delay-{$id}");
+    }
+
+    /** The customer accepts the workshop's answer, or disputes it and is told how to take it further. */
+    public function closeConcern(Request $request): Response
+    {
+        $booking = $this->ownBooking($request);
+        $concern = $booking === null ? null : $this->app->concerns()->forBooking((int) $booking['id']);
+        $outcome = $request->input('outcome');
+        if ($booking === null || $concern === null || !in_array($outcome, ['resolved', 'disputed'], true)) {
+            return $this->app->errorResponse(404);
+        }
+        $id = (int) $booking['id'];
+        if ($concern['status'] === 'answered') {
+            $this->app->concerns()->setStatus($id, $outcome);
+            $this->app->audit("booking.concern_{$outcome}", (string) $booking['reference']);
+            if ($outcome === 'disputed') {
+                $this->notifyShopOfConcern($booking, 'Customer disputes our answer about a delay', (string) $concern['message']);
+            }
+            $this->flash('success', $outcome === 'resolved'
+                ? 'Thanks for letting us know.'
+                : 'We have told the workshop manager. Your options are shown with the booking.');
+        }
+
+        return $this->redirect("/account#delay-{$id}");
+    }
+
+    /** @return array<string, mixed>|null the booking in the URL, if it belongs to the signed-in customer */
+    private function ownBooking(Request $request): ?array
+    {
+        $booking = $this->app->bookings()->find((int) $request->param('id'));
+
+        return $booking !== null && (int) $booking['user_id'] === $this->userId() ? $booking : null;
+    }
+
+    /** @param array<string, mixed> $booking */
+    private function notifyShopOfConcern(array $booking, string $heading, string $message): void
+    {
+        $this->app->mailer()->send((string) $this->app->config->get('mail.notify'), "{$heading}: {$booking['reference']}", 'concern-admin', [
+            'heading' => $heading,
+            'booking' => $booking,
+            'serviceName' => $this->app->booking()->serviceName((string) $booking['service']),
+            'message' => $message,
+            'url' => $this->app->config->get('app.url') . '/admin/bookings/' . $booking['id'] . '#concern',
+        ]);
     }
 
     public function settings(Request $request): Response

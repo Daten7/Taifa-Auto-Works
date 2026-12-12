@@ -38,6 +38,8 @@ final class PrivacyController extends Controller
             'lastRun' => $this->app->retention()->lastRun(),
             'email' => $email,
             'lookup' => $lookup,
+            'eraseFrom' => $lookup !== null ? $this->app->privacy()->adminEraseAllowedFrom($email) : null,
+            'eraseYears' => (int) $this->app->config->get('site.admin.erase_after_inactive_years', 2),
         ]);
     }
 
@@ -103,13 +105,19 @@ final class PrivacyController extends Controller
         );
     }
 
-    /** Erase a person's data (deletion request). */
+    /** Erase a person's data. A customer account must have been inactive for years first. */
     public function erase(Request $request): Response
     {
         $email = trim($request->input('email'));
         $back = '/admin/privacy?email=' . rawurlencode($email);
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $request->input('confirm') !== '1') {
             $this->flash('error', 'Tick the box to confirm you have checked the person’s identity and want to erase their data.');
+
+            return $this->redirect($back);
+        }
+        $from = $this->app->privacy()->adminEraseAllowedFrom($email);
+        if ($from !== null && $from > now()) {
+            $this->flash('error', 'This customer is still active. Their account can be erased from ' . $from->format('j M Y') . '. They can delete it themselves at any time in Account settings.');
 
             return $this->redirect($back);
         }

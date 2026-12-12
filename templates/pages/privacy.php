@@ -53,7 +53,7 @@ $period = static fn (int $n, string $unit): string => $n <= 0 ? 'until you ask u
                 <thead><tr><th scope="col">Data</th><th scope="col">Why we use it</th><th scope="col">Legal basis</th><th scope="col">Required?</th></tr></thead>
                 <tbody>
                     <tr>
-                        <td><strong>Bookings:</strong> name, email, phone, car make, model and number plate; optionally year, mileage and notes about the fault</td>
+                        <td><strong>Bookings:</strong> name, email, phone, car make, model and number plate; optionally year, mileage and notes about the fault; the reason for any cancellation or delay, and any question you ask us about a delay</td>
                         <td>To schedule and carry out the work, contact you about your car, and keep a record of the job and its warranty</td>
                         <td>Needed for the contract with you; business records the law requires us to keep</td>
                         <td>Name, email, phone, make, model and plate are needed to book online. Without them we can’t take the booking, but you can call us instead.</td>

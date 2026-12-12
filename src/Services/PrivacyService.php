@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace CareKar\Services;
 
 use CareKar\Repositories\BookingRepository;
+use CareKar\Repositories\ConcernRepository;
 use CareKar\Repositories\MessageRepository;
 use CareKar\Repositories\PrivacyRequestRepository;
 use CareKar\Repositories\TimeEntryRepository;
 use CareKar\Repositories\UserRepository;
 use CareKar\Repositories\VehicleRepository;
+use DateTimeImmutable;
 use DomainException;
 use PDO;
 
@@ -31,6 +33,7 @@ final class PrivacyService
         private MessageRepository $messages,
         private TimeEntryRepository $timeEntries,
         private PrivacyRequestRepository $requests,
+        private ConcernRepository $concerns,
         private array $site,
     ) {
     }
@@ -91,8 +94,8 @@ final class PrivacyService
                 $this->vehicles->forUser($userId),
             ),
             'bookings' => array_map(
-                fn (array $b): array => array_intersect_key($b, array_flip(['reference', 'status', 'service', 'booking_date', 'booking_time', 'name', 'email', 'phone',
-                    'vehicle_make', 'vehicle_model', 'vehicle_year', 'plate', 'mileage', 'notes', 'work_notes', 'technician_name', 'created_at', 'terms_accepted_at'])),
+                fn (array $b): array => ['delay_question' => $this->exportConcern((int) $b['id'])] + array_intersect_key($b, array_flip(['reference', 'status', 'service', 'booking_date', 'booking_time', 'name', 'email', 'phone',
+                    'vehicle_make', 'vehicle_model', 'vehicle_year', 'plate', 'mileage', 'notes', 'work_notes', 'cancellation_reason', 'started_at', 'closed_at', 'delay_reason', 'technician_name', 'created_at', 'terms_accepted_at'])),
                 $this->bookings->forPerson($userId, $email),
             ),
             'messages' => array_map(
@@ -116,6 +119,33 @@ final class PrivacyService
         }
 
         return $data;
+    }
+
+    /** @return array<string, mixed>|null */
+    private function exportConcern(int $bookingId): ?array
+    {
+        $concern = $this->concerns->forBooking($bookingId);
+
+        return $concern === null ? null : array_intersect_key($concern, array_flip(['message', 'status', 'response', 'responded_at', 'created_at']));
+    }
+
+    /**
+     * From when an admin may erase a customer's account: a set number of years after the customer
+     * last signed in (or registered) or had a booking. Null when there is no customer account, so
+     * the rule doesn't apply. Customers can delete their own account at any time.
+     */
+    public function adminEraseAllowedFrom(string $email): ?DateTimeImmutable
+    {
+        $user = $this->users->findByEmail($email);
+        if ($user === null || $user['role'] !== 'customer') {
+            return null;
+        }
+        $active = (string) ($user['last_login_at'] ?? $user['created_at']);
+        foreach ($this->bookings->forPerson((int) $user['id'], $email) as $b) {
+            $active = max($active, (string) $b['booking_date'], (string) $b['created_at']);
+        }
+
+        return (new DateTimeImmutable($active))->modify('+' . (int) ($this->site['admin']['erase_after_inactive_years'] ?? 2) . ' years');
     }
 
     /**

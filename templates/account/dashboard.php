@@ -32,6 +32,7 @@ require __DIR__ . '/../partials/portal-nav.php';
                         <h3><?= e($booking->serviceName((string) $b['service'])) ?></h3>
                         <p><?= icon('calendar') ?> <?= e(fmt_date($b['booking_date'])) ?> at <?= e($b['booking_time']) ?></p>
                         <p><?= icon('car') ?> <?= e($b['vehicle_make'] . ' ' . $b['vehicle_model']) ?> · <?= e($b['plate']) ?></p>
+                        <?php if ($b['delayed']) { require __DIR__ . '/_delay.php'; } ?>
                         <?php if ($booking->canCustomerCancel($b)): ?>
                             <form method="post" action="/account/bookings/<?= e($b['id']) ?>/cancel" data-confirm="Cancel booking <?= e($b['reference']) ?>?">
                                 <?= csrf_field() ?>
@@ -94,7 +95,7 @@ require __DIR__ . '/../partials/portal-nav.php';
         <?php else: ?>
             <div class="table-wrap">
                 <table class="table">
-                    <thead><tr><th scope="col">Date</th><th scope="col">Service</th><th scope="col">Car</th><th scope="col">Mileage</th><th scope="col">Status</th><th scope="col">Work notes</th></tr></thead>
+                    <thead><tr><th scope="col">Date</th><th scope="col">Service</th><th scope="col">Car</th><th scope="col">Mileage</th><th scope="col">Status</th><th scope="col">Notes</th></tr></thead>
                     <tbody>
                     <?php foreach ($history as $b): ?>
                         <tr>
@@ -103,7 +104,14 @@ require __DIR__ . '/../partials/portal-nav.php';
                             <td><?= e($b['vehicle_make'] . ' ' . $b['vehicle_model']) ?> <span class="muted"><?= e($b['plate']) ?></span></td>
                             <td><?= e(km($b['mileage'])) ?></td>
                             <td><?= status_badge((string) $b['status']) ?></td>
-                            <td class="cell-notes"><?= e($b['work_notes'] ?? '') ?></td>
+                            <td class="cell-notes">
+                                <?php if ($b['status'] === 'cancelled'): ?>
+                                    <strong>Reason for cancellation:</strong> <?= e($b['cancellation_reason'] ?? 'Not recorded') ?>
+                                <?php else: ?>
+                                    <?= e($b['work_notes'] ?? '') ?>
+                                <?php endif; ?>
+                                <?php if ($b['delayed']) { require __DIR__ . '/_delay.php'; } ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>

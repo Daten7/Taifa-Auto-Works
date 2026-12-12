@@ -36,6 +36,16 @@ $vehicleValue = old('vehicle_id', $selectedVehicle);
                     <?php endforeach; ?>
                 </div>
                 <?= field_error('service') ?>
+                <div class="field problem-field" data-service-check>
+                    <label for="notes">What’s going on with the car? <span class="optional">(optional)</span></label>
+                    <textarea id="notes" name="notes" rows="4" maxlength="1000" placeholder="e.g. Squeaking when braking, check-engine light came on last week…"<?= invalid_attr('notes') ?>><?= e(old('notes')) ?></textarea>
+                    <?= field_error('notes') ?>
+                    <div class="service-mismatch" data-service-mismatch role="alert" hidden>
+                        <p data-service-mismatch-text></p>
+                        <button class="btn btn--sm btn--primary" type="button" data-service-switch></button>
+                    </div>
+                    <p class="hint">The problem must match the service you choose. If it doesn’t, we cancel the booking and tell you why. <a href="/terms#responsibilities">Your responsibilities</a></p>
+                </div>
             </fieldset>
 
             <fieldset>
@@ -138,11 +148,6 @@ $vehicleValue = old('vehicle_id', $selectedVehicle);
                         <?= field_error('phone') ?>
                     </div>
                 </div>
-                <div class="field">
-                    <label for="notes">What’s going on with the car? <span class="optional">(optional)</span></label>
-                    <textarea id="notes" name="notes" rows="4" maxlength="1000" placeholder="e.g. Squeaking when braking, check-engine light came on last week…"<?= invalid_attr('notes') ?>><?= e(old('notes')) ?></textarea>
-                    <?= field_error('notes') ?>
-                </div>
             </fieldset>
 
             <div class="collection-notice">
@@ -151,7 +156,7 @@ $vehicleValue = old('vehicle_id', $selectedVehicle);
                     You can see, correct or delete your data at any time. Read our <a href="/privacy">privacy notice</a> and <a href="/terms">booking terms</a>.</p>
                 <label class="checkbox checkbox--consent">
                     <input type="checkbox" name="accept_terms" value="1" required <?= old('accept_terms') === '1' ? 'checked' : '' ?><?= invalid_attr('accept_terms') ?>>
-                    <span>I have read the privacy notice and agree to the booking terms. I am 18 or older, or I have my parent’s or guardian’s permission.</span>
+                    <span>I have read the privacy notice and agree to the booking terms, including my responsibilities: my details are correct and the problem I described matches the service I chose. I am 18 or older, or I have my parent’s or guardian’s permission.</span>
                 </label>
                 <?= field_error('accept_terms') ?>
             </div>

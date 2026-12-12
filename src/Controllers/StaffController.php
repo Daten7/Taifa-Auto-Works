@@ -6,6 +6,7 @@ namespace CareKar\Controllers;
 
 use CareKar\Http\Request;
 use CareKar\Http\Response;
+use CareKar\Repositories\BookingRepository;
 use CareKar\Repositories\TimeEntryRepository;
 use CareKar\Support\Validator;
 
@@ -33,7 +34,7 @@ final class StaffController extends Controller
             'openEntry' => $this->app->timeEntries()->open($userId),
             'todayMinutes' => $todayMinutes,
             'weekMinutes' => $weekMinutes,
-            'jobs' => $this->app->bookings()->forDate($today),
+            'jobs' => [...$this->app->bookings()->carriedOver($today), ...$this->app->bookings()->forDate($today)],
             'tomorrow' => $this->app->bookings()->forDate(now()->modify('+1 day')->format('Y-m-d')),
             'booking' => $this->app->booking(),
         ]);
@@ -53,49 +54,76 @@ final class StaffController extends Controller
         return $this->redirect('/staff');
     }
 
-    /** Start or complete a job. Technicians pick up unassigned jobs when they start them. */
+    /**
+     * Start, explain or complete a job. Only the assigned technician can (a technician who starts
+     * an unassigned job takes it); admins assign jobs but don't work on them. A job that has gone
+     * over its usual time needs a reason before anything else can happen to it.
+     */
     public function updateJob(Request $request): Response
     {
         $booking = $this->app->bookings()->find((int) $request->param('id'));
         if ($booking === null) {
             return $this->app->errorResponse(404);
         }
-
-        $action = $request->input('action');
-        $notes = $request->input('work_notes');
-        $mileage = preg_replace('/\D/', '', $request->input('mileage'));
-        $validator = Validator::make(['work_notes' => $notes], ['work_notes' => 'max:2000']);
-        if ($validator->fails() || !in_array($action, ['start', 'complete'], true)) {
-            $this->flash('error', 'Could not update the job. Notes must be under 2000 characters.');
+        $service = $this->app->booking();
+        if (!$service->canWorkOn($booking, $this->user())) {
+            $this->flash('error', $booking['technician_id'] === null
+                ? 'Only a technician can start this job. Assign one from the booking page.'
+                : "Only {$booking['technician_name']}, the assigned technician, can update this job.");
 
             return $this->redirect('/staff');
         }
 
-        $fields = ['work_notes' => $notes !== '' ? $notes : $booking['work_notes']];
-        if ($booking['technician_id'] === null) {
-            $fields['technician_id'] = $this->userId();
+        $action = $request->input('action');
+        $from = ['start' => ['pending', 'confirmed'], 'complete' => ['in_progress'], 'delay' => BookingRepository::ACTIVE][$action] ?? [];
+        if (!in_array($booking['status'], $from, true)) {
+            $this->flash('error', $action === 'complete' && in_array($booking['status'], ['pending', 'confirmed'], true)
+                ? 'Start the job before you complete it.'
+                : 'That job has already moved on. Refresh to see its latest status.');
+
+            return $this->redirect('/staff');
         }
+
+        $data = $request->only(['work_notes', 'delay_reason', 'mileage']);
+        $reasonNeeded = $service->needsDelayReason($booking);
+        $validator = Validator::make($data, [
+            'work_notes' => 'max:2000',
+            'delay_reason' => ($reasonNeeded ? 'required|min:10|' : '') . 'max:1000',
+        ], ['delay_reason' => 'Reason for the delay']);
+        if ($validator->fails()) {
+            $errors = $validator->errors();
+            // Job forms repeat on the page, so the message itself says what to fix; keep what was typed.
+            return $this->backWithErrors($request, $errors + ['job' => (string) $booking['id']], "/staff#job-{$booking['id']}",
+                "{$booking['reference']}: " . (isset($errors['delay_reason']) && $reasonNeeded
+                    ? 'this job is over its usual time. Give the customer a reason (at least 10 characters).'
+                    : reset($errors)));
+        }
+
+        if ($reasonNeeded) {
+            $this->recordDelay($booking, $data['delay_reason']);
+        }
+        if ($action === 'delay') {
+            $this->flash($reasonNeeded ? 'success' : 'error', $reasonNeeded ? 'Delay reason saved and sent to the customer.' : 'This job doesn’t need a delay reason.');
+
+            return $this->redirect('/staff');
+        }
+
+        $fields = [
+            'status' => $action === 'start' ? 'in_progress' : 'completed',
+            'technician_id' => $this->userId(),
+            'work_notes' => $data['work_notes'] !== '' ? $data['work_notes'] : $booking['work_notes'],
+        ];
+        $mileage = preg_replace('/\D/', '', $data['mileage']);
         if ($mileage !== '' && (int) $mileage <= 2_000_000) {
             $fields['mileage'] = (int) $mileage;
         }
-
-        if ($action === 'start' && in_array($booking['status'], ['pending', 'confirmed'], true)) {
-            $fields['status'] = 'in_progress';
-            $message = "Started job {$booking['reference']}.";
-        } elseif ($action === 'complete' && in_array($booking['status'], ['pending', 'confirmed', 'in_progress'], true)) {
-            $fields['status'] = 'completed';
-            $message = "Job {$booking['reference']} marked complete. The customer has been notified.";
-        } else {
-            $this->flash('error', 'That job has already moved on. Refresh to see its latest status.');
-
-            return $this->redirect('/staff');
-        }
-
         $this->app->bookings()->update((int) $booking['id'], $fields);
-        if ($fields['status'] === 'completed') {
+        if ($action === 'complete') {
             $this->afterCompletion(array_merge($booking, $fields));
         }
-        $this->flash('success', $message);
+        $this->flash('success', $action === 'start'
+            ? "Started job {$booking['reference']}."
+            : "Job {$booking['reference']} marked complete. The customer has been notified.");
 
         return $this->redirect('/staff');
     }
@@ -106,10 +134,6 @@ final class StaffController extends Controller
         if ($booking['vehicle_id'] !== null) {
             $this->app->vehicles()->recordService((int) $booking['vehicle_id'], $booking['mileage'] !== null ? (int) $booking['mileage'] : null, (string) $booking['booking_date']);
         }
-        $this->app->mailer()->send((string) $booking['email'], "Your car is ready: {$booking['reference']}", 'booking-status', [
-            'booking' => $booking,
-            'serviceName' => $this->app->booking()->serviceName((string) $booking['service']),
-            'site' => $this->app->config->get('site'),
-        ]);
+        $this->emailCustomer($booking, "Your car is ready: {$booking['reference']}", 'booking-status');
     }
 }

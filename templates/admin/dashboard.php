@@ -4,9 +4,18 @@
  * @var int $unread @var int $customers @var int $subscribers @var list<array> $clockedIn @var array<string,int> $popular
  * @var CareKar\Services\BookingService $booking
  * @var array{open: int, overdue: int, due_soon: int} $privacyCounts @var int $complianceIssues
+ * @var list<array> $lateJobs @var list<array> $concerns
  */
 $title = 'Admin overview';
 $noindex = true;
+$attention = array_filter([
+    $privacyCounts['overdue'] > 0 ? "{$privacyCounts['overdue']} privacy request(s) are past their legal deadline." : '',
+    $privacyCounts['due_soon'] > 0 ? "{$privacyCounts['due_soon']} privacy request(s) are due within 7 days." : '',
+    $complianceIssues > 0 ? "{$complianceIssues} compliance item(s) need attention." : '',
+]);
+if ($attention !== []) {
+    $notices = [['type' => 'info', 'html' => e(implode(' ', $attention)) . ' <a href="/admin/privacy">Open Privacy</a>']];
+}
 require __DIR__ . '/../partials/portal-nav.php';
 $maxPopular = max([1, ...array_values($popular)]);
 ?>
@@ -19,18 +28,6 @@ $maxPopular = max([1, ...array_values($popular)]);
             </div>
             <a class="btn btn--ghost" href="/admin/bookings/export"><?= icon('download') ?> Export bookings</a>
         </div>
-
-        <?php if ($privacyCounts['overdue'] > 0 || $privacyCounts['due_soon'] > 0 || $complianceIssues > 0): ?>
-            <div class="alert alert--info" role="status">
-                <?= icon('shield') ?>
-                <p>
-                    <?php if ($privacyCounts['overdue'] > 0): ?><?= e($privacyCounts['overdue']) ?> privacy request(s) are past their legal deadline. <?php endif; ?>
-                    <?php if ($privacyCounts['due_soon'] > 0): ?><?= e($privacyCounts['due_soon']) ?> privacy request(s) are due within 7 days. <?php endif; ?>
-                    <?php if ($complianceIssues > 0): ?><?= e($complianceIssues) ?> compliance item(s) need attention. <?php endif; ?>
-                    <a href="/admin/privacy">Open Privacy</a>
-                </p>
-            </div>
-        <?php endif; ?>
 
         <div class="kpis">
             <a class="kpi" href="/admin/bookings?from=<?= e(now()->format('Y-m-d')) ?>&amp;to=<?= e(now()->format('Y-m-d')) ?>"><span>Today’s bookings</span><strong><?= e($todayCount) ?></strong></a>
@@ -59,6 +56,19 @@ $maxPopular = max([1, ...array_values($popular)]);
             </div>
 
             <aside>
+                <?php if ($lateJobs !== [] || $concerns !== []): ?>
+                    <div class="card card--accent">
+                        <h2 class="h4 icon-title"><?= icon('alert') ?> Delays to deal with</h2>
+                        <ul class="delay-list">
+                            <?php foreach ($concerns as $c): ?>
+                                <li><a class="mono" href="/admin/bookings/<?= e($c['booking_id']) ?>#concern"><?= e($c['reference']) ?></a> <?= e($c['name']) ?> <?= $c['status'] === 'disputed' ? 'disputes your answer' : 'is waiting for an answer' ?></li>
+                            <?php endforeach; ?>
+                            <?php foreach ($lateJobs as $j): ?>
+                                <li><a class="mono" href="/admin/bookings/<?= e($j['id']) ?>#delay"><?= e($j['reference']) ?></a> late, no reason yet (<?= $j['technician_id'] === null ? 'unassigned: yours to explain' : e($j['technician_name']) ?>)</li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                <?php endif; ?>
                 <div class="card">
                     <h2 class="h4">On the clock</h2>
                     <?php if ($clockedIn === []): ?>

@@ -103,8 +103,8 @@ return [
         'privacy_email' => 'privacy@carekar.example',        // where people send data requests (placeholder)
         'security_email' => 'security@carekar.example',      // where people report vulnerabilities (placeholder)
         'data_protection_supervisor' => '',                  // name of your Data Protection Supervisor (s.58), if appointed
-        'privacy_notice_updated' => '2026-12-07',
-        'terms_updated' => '2026-12-07',
+        'privacy_notice_updated' => '2026-12-12',
+        'terms_updated' => '2026-12-12',
     ],
 
     /*
@@ -126,9 +126,28 @@ return [
         'log_days' => 30,                   // application log files in storage/logs
     ],
 
+    'admin' => [
+        // Completed and cancelled bookings drop off the Bookings page after this many days.
+        // They stay in the database (see retention above) and are found by searching or filtering.
+        'closed_bookings_visible_days' => 1,
+        // An admin can only erase a customer account with no sign-in or booking for this many
+        // years. Customers can always delete their own account in Account settings. Keep it below
+        // inactive_accounts_years, or the daily clean-up deletes the account first.
+        'erase_after_inactive_years' => 2,
+    ],
+
     /*
      * Services offered. `slug` is stored with each booking, so do not rename slugs that
      * already have bookings; change `name` instead.
+     *
+     * `duration` is the text customers see; `max_minutes` is the longest usual time. A job that
+     * takes longer (opening hours only) is late: the technician, or the admin if nobody is
+     * assigned, must give a reason and the customer may question it. Keep the two in step.
+     * null = no usual time, so the job is never counted as late.
+     *
+     * `keywords` are words customers use for this kind of problem. If a description has another
+     * service's words and none of the chosen service's, the booking is stopped. "brak*" matches
+     * brake, brakes and braking. `accepts_any_problem` marks the "not sure" option.
      */
     'services' => [
         [
@@ -137,6 +156,8 @@ return [
             'icon' => 'clipboard',
             'image' => 'lift',
             'duration' => '2–3 hours',
+            'max_minutes' => 180,
+            'keywords' => ['service', 'servicing', 'maintenance', 'routine*', 'check up', 'checkup', 'general check*', 'tune up', 'oil change*', 'filter*', 'fluid*'],
             'summary' => 'Manufacturer-schedule service that keeps your warranty valid and your car reliable.',
             'includes' => ['Engine oil & filter', 'Air & cabin filters', 'Brake, steering & suspension check', 'Fluid top-ups', '50-point inspection report'],
             'featured' => true,
@@ -147,6 +168,9 @@ return [
             'icon' => 'activity',
             'image' => 'service-diagnostics',
             'duration' => '45–60 min',
+            'max_minutes' => 60,
+            'keywords' => ['diagnos*', 'scan*', 'obd*', 'fault code*', 'error code*', 'check engine', 'check engine light', 'warning light*', 'dashboard light*', 'not sure', 'dont know'],
+            'accepts_any_problem' => true,
             'summary' => 'Check-engine light on? We scan every module and explain the fault in plain language.',
             'includes' => ['OBD-II scan of all modules', 'Live sensor data review', 'Fault explanation & written quote', 'Code clearing after repair'],
             'featured' => true,
@@ -157,6 +181,8 @@ return [
             'icon' => 'droplet',
             'image' => 'service-oil',
             'duration' => '30–45 min',
+            'max_minutes' => 45,
+            'keywords' => ['oil', 'oil change*', 'oil filter*', 'lubric*'],
             'summary' => 'The right grade of oil for your engine, a new filter and a quick safety check.',
             'includes' => ['Correct-spec engine oil', 'New oil filter', 'Fluid level top-ups', 'Tyre pressure check'],
             'featured' => true,
@@ -167,6 +193,8 @@ return [
             'icon' => 'disc',
             'image' => 'service-brakes',
             'duration' => '1–3 hours',
+            'max_minutes' => 180,
+            'keywords' => ['brak*', 'abs', 'brake pad*', 'brake disc*', 'stopping distance'],
             'summary' => 'Squealing, grinding or a soft pedal? We inspect, measure and fix your brakes properly.',
             'includes' => ['Pad & disc inspection', 'Pad / disc / shoe replacement', 'Brake fluid flush', 'ABS warning diagnosis'],
             'featured' => true,
@@ -177,6 +205,8 @@ return [
             'icon' => 'tyre',
             'image' => 'service-tyres',
             'duration' => '45–90 min',
+            'max_minutes' => 90,
+            'keywords' => ['tyre*', 'tire', 'tires', 'puncture*', 'flat tyre*', 'flat tire*', 'wheel*', 'alignment', 'align*', 'balancing', 'pulls', 'pulling', 'rim', 'rims', 'vibrat*', 'vulcani*'],
             'summary' => 'Fitting, balancing and alignment so your car tracks straight and tyres last longer.',
             'includes' => ['Tyre fitting & balancing', 'Four-wheel alignment', 'Puncture repair', 'Rotation & pressure check'],
             'featured' => true,
@@ -187,6 +217,8 @@ return [
             'icon' => 'cog',
             'image' => 'service-engine',
             'duration' => 'Quoted after inspection',
+            'max_minutes' => null,
+            'keywords' => ['engine*', 'overheat*', 'misfir*', 'smok*', 'spark plug*', 'timing belt*', 'timing chain*', 'gasket*', 'tune up', 'loses power', 'loss of power', 'no power', 'stall*', 'jerk*', 'gear*', 'gearbox*', 'transmission*', 'clutch*', 'exhaust*', 'wont start', 'not starting', 'doesnt start', 'hard to start'],
             'summary' => 'From spark plugs and timing belts to major engine work, done by experienced technicians.',
             'includes' => ['Spark plugs & ignition', 'Timing belt / chain', 'Gaskets & leaks', 'Engine mounts'],
             'featured' => false,
@@ -197,6 +229,8 @@ return [
             'icon' => 'arrows',
             'image' => 'service-suspension',
             'duration' => '2–4 hours',
+            'max_minutes' => 240,
+            'keywords' => ['suspension*', 'steering*', 'shock', 'shocks', 'shock absorber*', 'strut*', 'bushing*', 'ball joint*', 'tie rod*', 'pothole*', 'bounc*', 'knock*', 'pulls', 'pulling', 'vibrat*', 'wander*', 'bumpy'],
             'summary' => 'Knocks over potholes or a wandering steering wheel? We restore ride and handling.',
             'includes' => ['Shock absorbers & struts', 'Bushings & ball joints', 'Tie-rod ends', 'Power-steering service'],
             'featured' => false,
@@ -207,6 +241,8 @@ return [
             'icon' => 'zap',
             'image' => 'service-electrical',
             'duration' => '30–90 min',
+            'max_minutes' => 90,
+            'keywords' => ['batter*', 'electric*', 'alternator*', 'starter*', 'headlight*', 'head light*', 'brake light*', 'indicator*', 'bulb*', 'wiring', 'fuse', 'fuses', 'horn', 'wiper*', 'central lock*', 'power window*', 'windows', 'wont start', 'not starting', 'doesnt start', 'hard to start', 'jump start*', 'dim light*', 'radio'],
             'summary' => 'Hard starts, dim lights or dead battery: we test and fix the whole charging system.',
             'includes' => ['Battery test & replacement', 'Alternator & starter', 'Lights & wiring faults', 'Central locking & windows'],
             'featured' => true,
@@ -217,6 +253,8 @@ return [
             'icon' => 'snowflake',
             'image' => 'service-ac',
             'duration' => '1–2 hours',
+            'max_minutes' => 120,
+            'keywords' => ['ac', 'aircon*', 'air con*', 'air condition*', 'cooling', 'coolant*', 'radiator*', 'thermostat*', 'water pump*', 'overheat*', 're gas*', 'regas*', 'warm air', 'hot air', 'not cold', 'not cooling'],
             'summary' => 'Stay cool in Accra traffic. A/C re-gas, leak tests and cooling-system repairs.',
             'includes' => ['A/C performance test', 'Re-gas & leak detection', 'Radiator & thermostat', 'Water pump & hoses'],
             'featured' => false,
@@ -227,6 +265,8 @@ return [
             'icon' => 'shield',
             'image' => 'service-inspection',
             'duration' => '60–90 min',
+            'max_minutes' => 90,
+            'keywords' => ['inspect*', 'roadworth*', 'road worth*', 'dvla', 'pre purchase', 'before buying', 'before i buy', 'buy a car', 'buying a car', 'buy this car', 'buying this car', 'used car', 'second hand'],
             'summary' => 'Buying a used car or due for DVLA roadworthy? Get a full report before you commit.',
             'includes' => ['100-point inspection', 'Accident & rust check', 'Road test', 'Written report with photos'],
             'featured' => false,
@@ -280,6 +320,6 @@ return [
         ['q' => 'Do you use genuine parts?', 'a' => 'We fit genuine or OEM-equivalent parts and will tell you which before we start. All parts and labour carry a 12-month warranty.'],
         ['q' => 'How long will my car take?', 'a' => 'Most services are same-day. Each service shows a typical time; we will confirm a ready time when you drop off.'],
         ['q' => 'How do I pay?', 'a' => 'Mobile Money, card or cash when you collect your car.'],
-        ['q' => 'Can I change or cancel my booking?', 'a' => 'Yes. Cancel from your account, or call / WhatsApp us and we will move it for you.'],
+        ['q' => 'Can I change or cancel my booking?', 'a' => 'Yes. Cancel from your account, or call / WhatsApp us and we will help you cancel it and book a new time.'],
     ],
 ];

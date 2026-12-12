@@ -25,7 +25,8 @@ Browser ──► public/index.php ──► App::handle(Request)
   Each successful POST ends in a redirect (Post/Redirect/Get). Validation errors and old input are
   flashed into the session for one request.
 - **Services** (`src/Services`) hold the business rules: `BookingService` (opening hours, slots,
-  capacity, consent, references), `HolidayCalendar` (Ghana public holidays plus staff overrides),
+  capacity, consent, references, allowed status changes, late jobs), `ServiceMatcher` (does the
+  problem fit the service?), `HolidayCalendar` (Ghana public holidays plus staff overrides),
   `PrivacyService` (export and erase a person's data), `RetentionService` (delete or de-identify
   expired data), `ComplianceChecker` (go-live reminders), `MaintenancePlanner` and `Auth`.
 - **Repositories** (`src/Repositories`) are the only place with SQL. Every query uses prepared
@@ -44,6 +45,7 @@ users ──< vehicles
   └──< bookings (user_id, null for guests)
 users ──< time_entries
 users ──< audit_log (user_id, null for system actions)
+bookings ──1 booking_concerns
 messages ──< privacy_requests (message_id)
 subscribers · calendar_overrides · throttles · schema_migrations
 ```
@@ -52,7 +54,8 @@ subscribers · calendar_overrides · throttles · schema_migrations
 |---|---|
 | `users` | `role` ∈ customer/staff/admin, `password_hash` (Argon2id), `is_active`, `last_login_at`, `terms_accepted_at` |
 | `vehicles` | owner `user_id`, make, model, year, plate, mileage, last_service_date |
-| `bookings` | `reference` (CK-XXXXXX), contact + vehicle snapshot, `service` slug, date, time, `status` ∈ pending/confirmed/in_progress/completed/cancelled, `technician_id`, `work_notes`, `terms_accepted_at`, `anonymised_at` (set when personal details were removed) |
+| `bookings` | `reference` (CK-XXXXXX), contact + vehicle snapshot, `service` slug, date, time, `status` ∈ pending/confirmed/in_progress/completed/cancelled, `technician_id`, `work_notes`, `cancellation_reason`, `started_at`, `closed_at`, `delay_reason` (+ `_at`, `_by`), `terms_accepted_at`, `anonymised_at` (set when personal details were removed) |
+| `booking_concerns` | a customer's question about a late job (one per booking): `message`, `status` ∈ open/answered/resolved/disputed, `response`, `responded_at`, `responded_by` |
 | `time_entries` | `clock_in`, `clock_out` (NULL while on shift) |
 | `messages` | contact-form messages, `is_read` |
 | `subscribers` | newsletter emails (unique), `token` (confirm/unsubscribe), `confirmed_at` (NULL until double opt-in), `consent_source` |
@@ -103,7 +106,33 @@ migration safe to re-run.
   bookings count; cancelled and completed ones don't.
 - When a signed-in customer picks a saved car, its details come from the database, and only if
   that customer owns the car.
+- `ServiceMatcher::mismatch()` scores the description against each service's `keywords`. The
+  booking is refused only if another service matches and the chosen one doesn't. Text it doesn't
+  recognise is accepted, and *Computer Diagnostics* accepts anything. `POST /api/service-check`
+  runs the same check while the customer types.
 - Customers can cancel pending or confirmed bookings until the day before.
+- Nobody can edit a booking's date or time: `BookingRepository::update()` ignores both.
+
+### Who can change a status
+
+| From | Admin can set | Technician can set |
+|---|---|---|
+| pending, confirmed | pending, confirmed, cancelled (reason required) | in progress |
+| in progress | cancelled (reason required) | completed |
+| cancelled | confirmed, if the slot is still free | - |
+| completed | - | - |
+
+"Technician" means the assigned one, or any `staff` user for an unassigned job (they take it).
+Admins can't start or complete jobs.
+
+### Late jobs
+
+- A job is due `max_minutes` after `started_at`, or after the booked time if nobody started it.
+  `BookingService::dueAt()` counts opening hours only, so nights, Sundays and holidays don't count.
+- A late job needs a reason of at least 10 characters from the assigned technician, or from an
+  admin if it is unassigned. The customer is emailed, and the job can't be completed without it.
+- The customer can question a late job once (`booking_concerns`). The workshop is emailed, an admin
+  answers, and the customer marks it resolved or disputed. `/terms#delays` explains the next steps.
 - When a job is completed, the linked car's mileage (it never goes down) and last-service date
   are updated.
 
@@ -117,6 +146,9 @@ See [COMPLIANCE.md](COMPLIANCE.md) for the legal side. In the code:
 - `PrivacyService::erase($email)` runs in one transaction. It cancels upcoming bookings,
   de-identifies all bookings, then deletes messages, the newsletter sign-up and the account (cars
   cascade). Staff and admin accounts are refused.
+- `PrivacyService::adminEraseAllowedFrom($email)` gives the date an admin may erase a customer
+  account: `admin.erase_after_inactive_years` after the last sign-in or booking. People without an
+  account can be erased once their identity is checked.
 - `RetentionService::run()` applies `config/site.php → retention`, purges old dated log files,
   checkpoints SQLite's WAL (with `secure_delete=ON`, deleted rows are zeroed), records an audit
   entry and writes `storage/retention.json`. `runIfDue()` uses a lock file so only one request
@@ -141,7 +173,7 @@ Results are sorted most urgent first.
 - `public/assets/css/app.css`: one stylesheet in sections (tokens, base, layout, components,
   pages, portal, utilities). Colour tokens meet WCAG AA contrast.
 - `public/assets/js/app.js`: progressive enhancement only (mobile nav, slot availability from
-  `/api/slots`, saved-car fields, confirm dialogs, double-submit guard, reveal animation).
+  `/api/slots`, service check, 5-second notifications, saved-car fields, confirm dialogs, double-submit guard, reveal animation).
 - No inline scripts or styles, so the strict CSP works. Icons are an inline SVG sprite
   (`templates/partials/icons.php`), used via `icon('name')`.
 - Asset URLs are versioned by file modification time (`asset()`), and Apache caches them for a
@@ -154,7 +186,7 @@ Results are sorted most urgent first.
 | Change phone, hours, services, team, FAQs, legal details, retention periods | Edit `config/site.php` |
 | Close the workshop on a day / reopen a moved holiday | *Admin → Calendar* (no code) |
 | Add or change a statutory holiday | `config/site.php → holidays` (and update `tests/Unit/HolidayCalendarTest.php`) |
-| Add a service | Add an entry to `services` in `config/site.php` (pick an `icon` from the sprite and an `image` in `public/assets/img/`) |
+| Add a service | Add an entry to `services` in `config/site.php` with its `max_minutes` and `keywords` (pick an `icon` from the sprite and an `image` in `public/assets/img/`) |
 | Add a page | Add a route in `src/Routes.php`, a method in `PageController`, a template in `templates/pages/`, and a nav link in `templates/layouts/main.php` |
 | Add a database column or table | Add a new file in `database/migrations/` (see above), then update the repository and, if it holds personal data, `PrivacyService::export()`/`erase()` and the retention rules |
 | Change email wording | Edit `templates/emails/*.php` |

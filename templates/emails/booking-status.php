@@ -4,7 +4,7 @@ $lines = [
     'confirmed' => 'Good news: your booking is confirmed. We look forward to seeing you.',
     'in_progress' => 'Your car is now in the workshop. We will let you know as soon as it is ready.',
     'completed' => 'Your car is ready for collection.',
-    'cancelled' => 'Your booking has been cancelled. If this is unexpected, please get in touch and we will rebook you.',
+    'cancelled' => 'Your booking has been cancelled. You are welcome to book again at any time, or call us if you have questions.',
 ];
 ?>
 Hi <?= strtok((string) $booking['name'], ' ') ?>,
@@ -23,6 +23,12 @@ Car:        <?= trim($booking['vehicle_make'] . ' ' . $booking['vehicle_model'])
 
 Work carried out:
 <?= $booking['work_notes'] ?>
+
+<?php endif; ?>
+<?php if ($booking['status'] === 'cancelled' && !empty($booking['cancellation_reason'])): ?>
+
+Reason for cancellation:
+<?= $booking['cancellation_reason'] ?>
 
 <?php endif; ?>
 

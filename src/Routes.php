@@ -50,6 +50,7 @@ final class Routes
         $r->post('/book', $booking->store(...));
         $r->get('/book/confirmed', $booking->confirmed(...));
         $r->get('/api/slots', $booking->slots(...), ['stateless']);
+        $r->post('/api/service-check', $booking->serviceCheck(...), ['stateless']);
 
         // Authentication
         $r->get('/login', $auth->showLogin(...), ['guest']);
@@ -66,6 +67,8 @@ final class Routes
         $r->post('/account/vehicles/{id}', $account->updateVehicle(...), ['role:customer']);
         $r->post('/account/vehicles/{id}/delete', $account->deleteVehicle(...), ['role:customer']);
         $r->post('/account/bookings/{id}/cancel', $account->cancelBooking(...), ['role:customer']);
+        $r->post('/account/bookings/{id}/concern', $account->raiseConcern(...), ['role:customer']);
+        $r->post('/account/bookings/{id}/concern/outcome', $account->closeConcern(...), ['role:customer']);
         $r->get('/account/settings', $account->settings(...), ['auth']);
         $r->post('/account/settings/profile', $account->updateProfile(...), ['auth']);
         $r->post('/account/settings/password', $account->updatePassword(...), ['auth']);
@@ -83,6 +86,8 @@ final class Routes
         $r->get('/admin/bookings/export', $admin->exportBookings(...), ['role:admin']);
         $r->get('/admin/bookings/{id}', $admin->booking(...), ['role:admin']);
         $r->post('/admin/bookings/{id}', $admin->updateBooking(...), ['role:admin']);
+        $r->post('/admin/bookings/{id}/delay', $admin->explainDelay(...), ['role:admin']);
+        $r->post('/admin/bookings/{id}/concern', $admin->answerConcern(...), ['role:admin']);
         $r->get('/admin/messages', $admin->messages(...), ['role:admin']);
         $r->post('/admin/messages/{id}/read', $admin->markMessage(...), ['role:admin']);
         $r->post('/admin/messages/{id}/delete', $admin->deleteMessage(...), ['role:admin']);

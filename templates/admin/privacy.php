@@ -2,7 +2,7 @@
 /**
  * @var list<array> $requests @var array{open: int, overdue: int, due_soon: int} $counts @var array<string, string> $types
  * @var list<array{ok: bool, label: string, law: string, fix: string}> $checks @var array|null $lastRun
- * @var string $email @var array|null $lookup
+ * @var string $email @var array|null $lookup @var DateTimeImmutable|null $eraseFrom @var int $eraseYears
  */
 $title = 'Privacy';
 $noindex = true;
@@ -102,7 +102,10 @@ $today = now()->format('Y-m-d');
                             <input type="hidden" name="email" value="<?= e($email) ?>">
                             <button class="btn btn--ghost btn--block" type="submit"><?= icon('download') ?> Download a copy (JSON)</button>
                         </form>
-                        <?php if (!$lookup['user'] || $lookup['user']['role'] === 'customer'): ?>
+                        <?php if ($eraseFrom !== null && $eraseFrom > now()): ?>
+                            <p class="hint">This customer is still active, so you can’t erase their account. It can be erased from <strong><?= e($eraseFrom->format('j M Y')) ?></strong>, after <?= e($eraseYears) ?> years without a sign-in or booking.
+                                If they ask for deletion, they can do it themselves at any time in Account settings → Delete my account.</p>
+                        <?php elseif (!$lookup['user'] || $lookup['user']['role'] === 'customer'): ?>
                             <form class="form" method="post" action="/admin/privacy/erase" data-confirm="Erase this person’s data? This can’t be undone.">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="email" value="<?= e($email) ?>">

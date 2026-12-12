@@ -36,11 +36,16 @@ require __DIR__ . '/../partials/portal-nav.php';
         <?php else: ?>
             <div class="jobs">
                 <?php foreach ($jobs as $j): ?>
-                    <article class="card job job--<?= e($j['status']) ?>">
+                    <?php
+                    $late = $booking->needsDelayReason($j);
+                    $retry = error_for('job') === (string) $j['id']; // this job's form came back with an error
+                    ?>
+                    <article class="card job job--<?= e($j['status']) ?>" id="job-<?= e($j['id']) ?>">
                         <div class="job__head">
                             <span class="job__time"><?= e($j['booking_time']) ?></span>
                             <div>
                                 <h3><?= e($booking->serviceName((string) $j['service'])) ?></h3>
+                                <?php if ($j['booking_date'] < now()->format('Y-m-d')): ?><p>Carried over from <?= e(fmt_date($j['booking_date'])) ?></p><?php endif; ?>
                                 <p><?= e(trim($j['vehicle_year'] . ' ' . $j['vehicle_make'] . ' ' . $j['vehicle_model'])) ?> · <span class="plate plate--sm"><?= e($j['plate']) ?></span></p>
                             </div>
                             <?= status_badge((string) $j['status']) ?>
@@ -51,13 +56,26 @@ require __DIR__ . '/../partials/portal-nav.php';
                             <div><dt>Technician</dt><dd><?= e($j['technician_name'] ?? 'Unassigned') ?></dd></div>
                             <?php if ($j['notes']): ?><div class="job__notes"><dt>Customer notes</dt><dd><?= e($j['notes']) ?></dd></div><?php endif; ?>
                         </dl>
-                        <?php if (in_array($j['status'], ['pending', 'confirmed', 'in_progress'], true)): ?>
+                        <?php if (in_array($j['status'], ['pending', 'confirmed', 'in_progress'], true) && !$booking->canWorkOn($j, $user)): ?>
+                            <p class="job__locked"><?= icon('lock') ?>
+                                <span><?php if ($j['technician_id'] !== null): ?>Only <?= e($j['technician_name']) ?> can start and complete this job.<?php else: ?>Waiting for a technician. <a href="/admin/bookings/<?= e($j['id']) ?>">Assign one</a><?php endif; ?>
+                                <?php if ($late): ?><strong>Late: the customer is owed a reason.</strong><?php if ($j['technician_id'] === null): ?> <a href="/admin/bookings/<?= e($j['id']) ?>#delay">Give one</a><?php endif; ?><?php endif; ?></span></p>
+                        <?php elseif (in_array($j['status'], ['pending', 'confirmed', 'in_progress'], true)): ?>
                             <form method="post" action="/staff/jobs/<?= e($j['id']) ?>" class="job__form">
                                 <?= csrf_field() ?>
+                                <?php if ($late): ?>
+                                    <div class="field">
+                                        <label for="delay-<?= e($j['id']) ?>">Reason for the delay <span class="optional">(required, sent to the customer)</span></label>
+                                        <textarea id="delay-<?= e($j['id']) ?>" name="delay_reason" rows="2" minlength="10" maxlength="1000" aria-describedby="delay-hint-<?= e($j['id']) ?>"<?= $retry ? ' aria-invalid="true"' : '' ?>><?= e($retry ? old('delay_reason') : '') ?></textarea>
+                                        <p class="hint" id="delay-hint-<?= e($j['id']) ?>">This job should have been finished by <?= e(fmt_datetime($booking->dueAt($j)?->format('Y-m-d H:i:s'))) ?>.</p>
+                                    </div>
+                                <?php elseif ($j['delay_reason']): ?>
+                                    <p class="hint">Delay explained to the customer: <?= e($j['delay_reason']) ?></p>
+                                <?php endif; ?>
                                 <div class="field-row">
                                     <div class="field">
                                         <label for="notes-<?= e($j['id']) ?>">Work notes</label>
-                                        <textarea id="notes-<?= e($j['id']) ?>" name="work_notes" rows="2" maxlength="2000" placeholder="Parts fitted, findings, advice for next service"><?= e($j['work_notes'] ?? '') ?></textarea>
+                                        <textarea id="notes-<?= e($j['id']) ?>" name="work_notes" rows="2" maxlength="2000" placeholder="Parts fitted, findings, advice for next service"><?= e($retry ? old('work_notes') : ($j['work_notes'] ?? '')) ?></textarea>
                                     </div>
                                     <div class="field field--narrow">
                                         <label for="km-<?= e($j['id']) ?>">Odometer (km)</label>
@@ -65,10 +83,14 @@ require __DIR__ . '/../partials/portal-nav.php';
                                     </div>
                                 </div>
                                 <div class="button-row">
-                                    <?php if ($j['status'] !== 'in_progress'): ?>
-                                        <button class="btn btn--ghost btn--sm" name="action" value="start" type="submit">Start job</button>
+                                    <?php if ($late): ?>
+                                        <button class="btn btn--ghost btn--sm" name="action" value="delay" type="submit">Send reason only</button>
                                     <?php endif; ?>
-                                    <button class="btn btn--primary btn--sm" name="action" value="complete" type="submit" data-confirm="Mark <?= e($j['reference']) ?> complete and email the customer?"><?= icon('check') ?> Complete &amp; notify</button>
+                                    <?php if ($j['status'] !== 'in_progress'): ?>
+                                        <button class="btn btn--primary btn--sm" name="action" value="start" type="submit"><?= $j['technician_id'] === null ? 'Take &amp; start job' : 'Start job' ?></button>
+                                    <?php else: ?>
+                                        <button class="btn btn--primary btn--sm" name="action" value="complete" type="submit" data-confirm="Mark <?= e($j['reference']) ?> complete and email the customer?"><?= icon('check') ?> Complete &amp; notify</button>
+                                    <?php endif; ?>
                                 </div>
                             </form>
                         <?php elseif ($j['work_notes']): ?>
