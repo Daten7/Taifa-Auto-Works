@@ -6,7 +6,7 @@
  * before launch (see docs/COMPLIANCE.md).
  */
 $title = 'Terms of service';
-$description = 'Booking terms, cancellations, your rights and responsibilities, late jobs, quotes, warranty and company information for CareKar Auto Service, Accra.';
+$description = 'Booking terms, cancellations, your rights and responsibilities, late jobs, quotes, warranty and company information for Taifa Auto Works, Accra.';
 $heading = 'Terms of service';
 $eyebrow = 'The small print, in plain language';
 $intro = 'How bookings, quotes, cancellations and warranties work at our workshop, and what you and we are each responsible for.';
@@ -21,7 +21,7 @@ $addr = $biz['address'];
 
         <h2 id="company">Who we are</h2>
         <ul>
-            <li><strong><?= e($legal['entity']) ?></strong>, <?= e($legal['legal_status']) ?>, trading as <?= e($biz['name']) ?></li>
+            <li><strong><?= e($legal['entity']) ?></strong>, <?= e($legal['legal_status']) ?><?= e(trading_as($site)) ?></li>
             <?php if ($legal['registration_number'] !== ''): ?><li>Registration number: <?= e($legal['registration_number']) ?></li><?php endif; ?>
             <?php if ($legal['tin'] !== ''): ?><li>Taxpayer Identification Number (TIN): <?= e($legal['tin']) ?></li><?php endif; ?>
             <li>Address: <?= e($addr['street']) ?>, <?= e($addr['city']) ?>, <?= e($addr['region']) ?>, <?= e($addr['country']) ?></li>

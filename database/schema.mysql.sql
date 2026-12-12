@@ -1,4 +1,4 @@
--- CareKar schema for MySQL 8.4+ / MariaDB 11+. Run with: php bin/migrate.php (idempotent).
+-- Taifa Auto Works schema for MySQL 8.4+ / MariaDB 11+. Run with: php bin/migrate.php (idempotent).
 -- Create the database first:  CREATE DATABASE carekar CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS users (

@@ -8,7 +8,7 @@
  * @var array<string, string> $requestTypes
  */
 $title = 'Privacy notice';
-$description = 'How CareKar Auto Service collects, uses, protects and deletes your personal data, and how to use your rights under Ghana’s Data Protection Act, 2012 (Act 843).';
+$description = 'How Taifa Auto Works collects, uses, protects and deletes your personal data, and how to use your rights under Ghana’s Data Protection Act, 2012 (Act 843).';
 $heading = 'Privacy notice';
 $eyebrow = 'Your data';
 $intro = 'What we collect, why, who sees it, how long we keep it, and how to see, correct or delete it.';
@@ -35,7 +35,7 @@ $period = static fn (int $n, string $unit): string => $n <= 0 ? 'until you ask u
         </div>
 
         <h2 id="who">Who is responsible for your data</h2>
-        <p><strong><?= e($legal['entity']) ?></strong> (<?= e($legal['legal_status']) ?>), trading as <?= e($biz['name']) ?>, is the
+        <p><strong><?= e($legal['entity']) ?></strong> (<?= e($legal['legal_status']) ?>)<?= trading_as($site) === '' ? '' : e(trading_as($site)) . ',' ?> is the
             <em>data controller</em> for the personal data described here.</p>
         <ul>
             <li>Address: <?= e($addr['street']) ?>, <?= e($addr['city']) ?>, <?= e($addr['region']) ?>, <?= e($addr['country']) ?></li>

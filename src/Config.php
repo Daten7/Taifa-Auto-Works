@@ -22,7 +22,7 @@ final class Config
         $values = [
             'root' => $root,
             'app' => [
-                'name' => $env('APP_NAME', 'CareKar Auto Service'),
+                'name' => $env('APP_NAME', 'Taifa Auto Works'),
                 'env' => $env('APP_ENV', 'production'),
                 'debug' => self::bool($env('APP_DEBUG', false)),
                 'url' => rtrim((string) $env('APP_URL', 'http://127.0.0.1:8000'), '/'),
@@ -39,9 +39,9 @@ final class Config
             ],
             'mail' => [
                 'dsn' => $env('MAILER_DSN', 'log://default'),
-                'from' => $env('MAIL_FROM', 'no-reply@carekar.example'),
-                'from_name' => $env('MAIL_FROM_NAME', 'CareKar Auto Service'),
-                'notify' => $env('SHOP_NOTIFY_EMAIL', 'bookings@carekar.example'),
+                'from' => $env('MAIL_FROM', 'no-reply@taifaautoworks.example'),
+                'from_name' => $env('MAIL_FROM_NAME', 'Taifa Auto Works'),
+                'notify' => $env('SHOP_NOTIFY_EMAIL', 'bookings@taifaautoworks.example'),
             ],
             'session' => [
                 'secure' => $env('SESSION_SECURE', 'auto'),

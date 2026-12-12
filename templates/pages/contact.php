@@ -1,7 +1,7 @@
 <?php
 /** @var list<string> $subjects */
 $title = 'Contact us';
-$description = 'Call, WhatsApp, email or visit CareKar Auto Service in Taifa, Accra. Opening hours, map and contact form.';
+$description = 'Call, WhatsApp, email or visit Taifa Auto Works in Taifa, Accra. Opening hours, map and contact form.';
 $heading = 'Get in touch';
 $eyebrow = 'Contact';
 $intro = 'Questions, quotes or feedback: send us a message and we’ll reply within one working day. For anything urgent, call or WhatsApp.';

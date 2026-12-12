@@ -7,7 +7,7 @@
  * @var list<array{date: string, name: string}> $closures
  */
 $title = 'Book a service';
-$description = 'Book car servicing or repairs at CareKar in Accra. Choose your service, date and time online and get instant confirmation.';
+$description = 'Book car servicing or repairs at Taifa Auto Works in Accra. Choose your service, date and time online and get instant confirmation.';
 $heading = 'Book a service';
 $eyebrow = 'Online booking';
 $intro = 'Takes about two minutes. We’ll email your booking reference straight away and confirm your slot within working hours.';

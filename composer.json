@@ -1,6 +1,6 @@
 {
     "name": "carekar/website",
-    "description": "CareKar Auto Service: car repair & maintenance website with online booking, customer garage, staff portal and admin dashboard.",
+    "description": "Taifa Auto Works: car repair & maintenance website with online booking, customer garage, staff portal and admin dashboard.",
     "type": "project",
     "license": "proprietary",
     "require": {

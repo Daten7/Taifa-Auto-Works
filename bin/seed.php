@@ -21,7 +21,7 @@ $users = $app->users();
 $db = $app->db();
 
 // 1. Admin -------------------------------------------------------------------
-$adminEmail = $env('ADMIN_EMAIL', 'admin@carekar.example');
+$adminEmail = $env('ADMIN_EMAIL', 'admin@taifaautoworks.example');
 if ($users->findByEmail($adminEmail) === null) {
     $password = $env('ADMIN_PASSWORD');
     if (strlen($password) < CareKar\Controllers\AuthController::MIN_PASSWORD) {
@@ -44,6 +44,11 @@ if ($app->config->get('app.env') === 'production') {
     exit(0);
 }
 
+if ((int) $db->query('SELECT COUNT(*) FROM bookings')->fetchColumn() > 0) {
+    echo 'Bookings already exist; demo data not added again.' . PHP_EOL;
+    exit(0);
+}
+
 // 2. Demo people -----------------------------------------------------------------
 $demoPassword = Auth::hash('demo-password-123');
 $ensure = static function (string $name, string $email, string $phone, string $role) use ($users, $demoPassword): int {
@@ -51,14 +56,9 @@ $ensure = static function (string $name, string $email, string $phone, string $r
 
     return $user ? (int) $user['id'] : $users->create($name, $email, $phone, $demoPassword, $role);
 };
-$techId = $ensure('Yaw Boateng', 'tech@carekar.example', '024 000 0001', 'staff');
-$tech2Id = $ensure('Daniel Owusu', 'tech2@carekar.example', '024 000 0002', 'staff');
-$customerId = $ensure('Ama Serwaa', 'customer@carekar.example', '020 000 0003', 'customer');
-
-if ((int) $db->query('SELECT COUNT(*) FROM bookings')->fetchColumn() > 0) {
-    echo 'Bookings already exist; demo bookings not added again.' . PHP_EOL;
-    exit(0);
-}
+$techId = $ensure('Yaw Boateng', 'tech@taifaautoworks.example', '024 000 0001', 'staff');
+$tech2Id = $ensure('Daniel Owusu', 'tech2@taifaautoworks.example', '024 000 0002', 'staff');
+$customerId = $ensure('Ama Serwaa', 'customer@taifaautoworks.example', '020 000 0003', 'customer');
 
 // 3. Cars --------------------------------------------------------------------------
 $vehicles = $app->vehicles();
@@ -147,5 +147,5 @@ if ($todayOpen) {
 
 echo 'Demo data added. Sign in with:' . PHP_EOL
     . "  Admin:     {$adminEmail} / (ADMIN_PASSWORD from .env)" . PHP_EOL
-    . '  Staff:     tech@carekar.example / demo-password-123' . PHP_EOL
-    . '  Customer:  customer@carekar.example / demo-password-123' . PHP_EOL;
+    . '  Staff:     tech@taifaautoworks.example / demo-password-123' . PHP_EOL
+    . '  Customer:  customer@taifaautoworks.example / demo-password-123' . PHP_EOL;

@@ -1,6 +1,6 @@
 # Legal compliance (Ghana)
 
-This page lists the Ghanaian laws that apply to the CareKar website, what the code does about
+This page lists the Ghanaian laws that apply to the Taifa Auto Works website, what the code does about
 each one, and what the business still has to do itself. It was last reviewed on **7 December
 2026**.
 
@@ -29,7 +29,7 @@ each one, and what the business still has to do itself. It was last reviewed on 
 | Law | Why it applies |
 |---|---|
 | **Data Protection Act, 2012 (Act 843)** | The site collects names, phone numbers, emails, car plates and booking history from people in Ghana. It also applies to a data controller outside Ghana that processes data in Ghana (s.45). |
-| **Cybersecurity Act, 2020 (Act 1038)** | Incident reporting duties and the national CERT. CareKar does not provide cybersecurity services or run critical information infrastructure, so it needs no CSA licence (s.49). |
+| **Cybersecurity Act, 2020 (Act 1038)** | Incident reporting duties and the national CERT. Taifa Auto Works does not provide cybersecurity services or run critical information infrastructure, so it needs no CSA licence (s.49). |
 | **Electronic Transactions Act, 2008 (Act 772)** | Online bookings and newsletters: who the supplier is, and the rules on unsolicited marketing (s.50). |
 | **Revenue Administration Act, 2016 (Act 915)** | Business records (including job records) must be kept for **6 years** and kept in Ghana (s.27). |
 | **Public Holidays and Commemorative Days Act, 2001 (Act 601)**, as amended in 2025 (Act 1142) | Which days the workshop is closed and bookings are blocked. |
@@ -80,13 +80,13 @@ each one, and what the business still has to do itself. It was last reviewed on 
 
 ## Cybersecurity Act, 2020 (Act 1038)
 
-| Section | What it means for CareKar |
+| Section | What it means for Taifa Auto Works |
 |---|---|
 | s.47(5) | The person in charge of an organisation must report a **cybersecurity incident** to the sector CERT or the national CERT (CERT-GH) **within 24 hours** of becoming aware of it. See [Breach response plan](#breach-response-plan). |
 | s.48 | The CSA is the national point of contact for incidents. |
 | s.49 | Licences are for **cybersecurity service providers** only. A garage website is not one, so no licence is needed. |
 | s.35–40 | Critical information infrastructure duties. A garage website is not designated CII. |
-| s.77 | Retention duties for communication service providers. CareKar is not one. |
+| s.77 | Retention duties for communication service providers. Taifa Auto Works is not one. |
 
 The **Cybersecurity (Amendment) Bill, 2025** has been published for consultation but is **not law**
 as of the review date. Re-check before launch.

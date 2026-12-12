@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One command to set up and run CareKar locally (macOS / Linux).
+# One command to set up and run Taifa Auto Works locally (macOS / Linux).
 #   ./start.sh          → http://127.0.0.1:8000
 #   ./start.sh --lan    → also reachable from phones on your Wi-Fi (http://<your-ip>:8000)
 set -euo pipefail
@@ -20,5 +20,5 @@ if [ "${1:-}" = "--lan" ]; then
     IP=$( (ipconfig getifaddr en0 || hostname -I | awk '{print $1}') 2>/dev/null || true)
     echo "On your phone (same Wi-Fi): http://${IP:-<this-computer-ip>}:8000"
 fi
-echo "CareKar running at http://127.0.0.1:8000  (Ctrl+C to stop)"
+echo "Taifa Auto Works running at http://127.0.0.1:8000  (Ctrl+C to stop)"
 exec php -S "$HOST:8000" -t public public/index.php

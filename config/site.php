@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
  * ---------------------------------------------------------------------------
- *  CareKar business content: edit this file to change what the website says.
+ *  Taifa Auto Works business content: edit this file to change what the website says.
  * ---------------------------------------------------------------------------
  *  Phone, email and address below are PLACEHOLDERS: replace them with the real
  *  business details before going live. The reviews are SAMPLE content: swap them
@@ -13,13 +13,13 @@ declare(strict_types=1);
 
 return [
     'business' => [
-        'name' => 'CareKar Auto Service',
-        'short_name' => 'CareKar',
+        'name' => 'Taifa Auto Works',
+        'short_name' => 'Taifa Auto Works',
         'tagline' => 'Honest car repair & maintenance in Accra',
         'phone' => '+233 20 000 0000',          // placeholder
         'phone_href' => '+233200000000',        // digits only, used in tel: links
         'whatsapp' => '233200000000',           // digits only, used in wa.me links
-        'email' => 'hello@carekar.example',     // placeholder
+        'email' => 'hello@taifaautoworks.example',     // placeholder
         'address' => [
             'street' => 'Taifa Main Road',
             'city' => 'Accra',
@@ -94,14 +94,14 @@ return [
      *    Commission before processing personal data, and renew every two years (s.50).
      */
     'legal' => [
-        'entity' => 'CareKar Incorporation',                 // registered business name
+        'entity' => 'Taifa Auto Works',                      // exact registered business name (set it once registered)
         'legal_status' => 'company limited by shares',       // e.g. sole proprietorship, partnership
         'registration_number' => '',                         // Office of the Registrar of Companies number
         'tin' => '',                                         // Ghana Revenue Authority TIN (optional)
         'dpc_registration' => '',                            // Data Protection Commission registration number
         'dpc_registration_expires' => '',                    // YYYY-MM-DD; admin is reminded 60 days before
-        'privacy_email' => 'privacy@carekar.example',        // where people send data requests (placeholder)
-        'security_email' => 'security@carekar.example',      // where people report vulnerabilities (placeholder)
+        'privacy_email' => 'privacy@taifaautoworks.example',        // where people send data requests (placeholder)
+        'security_email' => 'security@taifaautoworks.example',      // where people report vulnerabilities (placeholder)
         'data_protection_supervisor' => '',                  // name of your Data Protection Supervisor (s.58), if appointed
         'privacy_notice_updated' => '2026-12-12',
         'terms_updated' => '2026-12-12',

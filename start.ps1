@@ -1,4 +1,4 @@
-# One command to set up and run CareKar locally (Windows PowerShell).
+# One command to set up and run Taifa Auto Works locally (Windows PowerShell).
 #   .\start.ps1          -> http://127.0.0.1:8000
 #   .\start.ps1 -Lan     -> also reachable from phones on your Wi-Fi
 param([switch]$Lan)
@@ -19,5 +19,5 @@ if ($Lan) {
     $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.PrefixOrigin -ne 'WellKnown' } | Select-Object -First 1).IPAddress
     Write-Host "On your phone (same Wi-Fi): http://${ip}:8000"
 }
-Write-Host 'CareKar running at http://127.0.0.1:8000  (Ctrl+C to stop)'
+Write-Host 'Taifa Auto Works running at http://127.0.0.1:8000  (Ctrl+C to stop)'
 php -S "${hostAddr}:8000" -t public public/index.php

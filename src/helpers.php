@@ -174,3 +174,9 @@ function hours_summary(array $hours, string $separator = ' · '): string
         $groups,
     ));
 }
+
+/** ", trading as …" when the registered company name differs from the name customers see. */
+function trading_as(array $site): string
+{
+    return $site['legal']['entity'] === $site['business']['name'] ? '' : ', trading as ' . $site['business']['name'];
+}

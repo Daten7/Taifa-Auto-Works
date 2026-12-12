@@ -13,7 +13,7 @@ You can unsubscribe at any time, using the link in every email or here:
 <?= $unsubscribeUrl ?>
 
 
-<?= $site['legal']['entity'] ?>, trading as <?= $site['business']['name'] ?>
+<?= $site['legal']['entity'] . trading_as($site) ?>
 
 <?= $site['business']['address']['street'] ?>, <?= $site['business']['address']['city'] ?>, <?= $site['business']['address']['country'] ?>
 

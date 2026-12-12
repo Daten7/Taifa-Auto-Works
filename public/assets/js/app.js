@@ -1,10 +1,11 @@
 /*
- * CareKar site script: progressive enhancement only. Every page works without it.
+ * Taifa Auto Works site script: progressive enhancement only. Every page works without it.
  *  - mobile navigation        - sticky header shadow
  *  - booking slot availability (GET /api/slots?date=YYYY-MM-DD)
  *  - saved-vehicle autofill   - confirm dialogs (data-confirm)
  *  - notifications that disappear by themselves - show/hide password
  *  - check that the problem described fits the chosen service (POST /api/service-check)
+ *  - refresh tabs left open under an account that has since signed out or changed
  *  - reveal-on-scroll animation (respects reduced motion)
  *  - contact map loaded only on request (privacy: no third-party request until asked)
  */
@@ -34,6 +35,18 @@
         revealEls.forEach((el) => el.classList.add('is-visible'));
     }
 
+    /* One browser = one signed-in account. When another tab signs out or changes account, reload
+       this one so it never shows the previous user's name, jobs or buttons. Guests' tabs are left
+       alone, so a half-filled booking form isn't lost. */
+    const me = document.body.dataset.user;
+    if (me && 'BroadcastChannel' in window) {
+        const accounts = new BroadcastChannel('account');
+        accounts.addEventListener('message', (e) => {
+            if (me !== 'guest' && e.data !== me) window.location.reload();
+        });
+        accounts.postMessage(me);
+    }
+
     /* Mobile navigation */
     const toggle = document.querySelector('[data-nav-toggle]');
     const nav = document.getElementById('site-nav');
@@ -49,7 +62,7 @@
                 toggle.focus();
             }
         });
-        window.matchMedia('(min-width: 1081px)').addEventListener('change', (e) => { if (e.matches) setOpen(false); });
+        window.matchMedia('(min-width: 1271px)').addEventListener('change', (e) => { if (e.matches) setOpen(false); });
     }
 
     /* Header shadow once the page scrolls */

@@ -2,7 +2,7 @@
 /** @var string $content */
 $biz = $site['business'];
 $pageTitle = isset($title) && $title ? $title . ' | ' . $biz['short_name'] : $biz['name'] . ': ' . $biz['tagline'];
-$metaDescription = $description ?? 'CareKar Auto Service in Taifa, Accra: car repair, servicing, diagnostics, brakes, tyres and A/C. Book online in two minutes.';
+$metaDescription = $description ?? 'Taifa Auto Works in Taifa, Accra: car repair, servicing, diagnostics, brakes, tyres and A/C. Book online in two minutes.';
 $baseUrl = app()->config->get('app.url');
 $canonical = $baseUrl . (app()->request->path ?? '/');
 $user = current_user();
@@ -50,7 +50,7 @@ $user = current_user();
         ))),
     ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 </head>
-<body class="<?= e($bodyClass ?? '') ?>">
+<body class="<?= e($bodyClass ?? '') ?>" data-user="<?= e($user['id'] ?? 'guest') ?>">
 <?php require __DIR__ . '/../partials/icons.php'; ?>
 <a class="skip-link" href="#main">Skip to content</a>
 
@@ -66,7 +66,7 @@ $user = current_user();
     <div class="container site-header__inner">
         <a class="brand" href="/" aria-label="<?= e($biz['name']) ?> home">
             <span class="brand__mark"><?= icon('wrench') ?></span>
-            <span class="brand__name">Care<span>Kar</span></span>
+            <span class="brand__name">Taifa <span>Auto Works</span></span>
         </a>
 
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-nav-toggle>
@@ -83,7 +83,7 @@ $user = current_user();
             <div class="site-nav__actions">
                 <?php if ($user): ?>
                     <?php $home = ['admin' => ['/admin', 'Admin'], 'staff' => ['/staff', 'Staff portal'], 'customer' => ['/account', 'My garage']][$user['role']]; ?>
-                    <a class="nav-account" href="<?= e($home[0]) ?>"><?= icon('user') ?> <?= e($home[1]) ?></a>
+                    <a class="nav-account" href="<?= e($home[0]) ?>" title="Signed in as <?= e($user['name']) ?>"><?= icon('user') ?> <span class="nav-account__who"><span class="visually-hidden">Signed in as </span><strong><?= e($user['name']) ?></strong> <small><?= e($home[1]) ?></small></span></a>
                     <form method="post" action="/logout" class="inline-form">
                         <?= csrf_field() ?>
                         <button type="submit" class="link-button">Sign out</button>

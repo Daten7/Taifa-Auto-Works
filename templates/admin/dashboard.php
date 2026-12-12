@@ -64,7 +64,7 @@ $maxPopular = max([1, ...array_values($popular)]);
                                 <li><a class="mono" href="/admin/bookings/<?= e($c['booking_id']) ?>#concern"><?= e($c['reference']) ?></a> <?= e($c['name']) ?> <?= $c['status'] === 'disputed' ? 'disputes your answer' : 'is waiting for an answer' ?></li>
                             <?php endforeach; ?>
                             <?php foreach ($lateJobs as $j): ?>
-                                <li><a class="mono" href="/admin/bookings/<?= e($j['id']) ?>#delay"><?= e($j['reference']) ?></a> late, no reason yet (<?= $j['technician_id'] === null ? 'unassigned: yours to explain' : e($j['technician_name']) ?>)</li>
+                                <li><a class="mono" href="/admin/bookings/<?= e($j['id']) ?>#delay"><?= e($j['reference']) ?></a> late, no reason yet (<?= $j['technician_id'] === null ? 'unassigned: yours to explain' : ((int) $j['technician_id'] === (int) current_user()['id'] ? 'assigned to you: explain it on the job board' : e($j['technician_name'])) ?>)</li>
                             <?php endforeach; ?>
                         </ul>
                     </div>

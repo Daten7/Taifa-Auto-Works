@@ -1,6 +1,6 @@
 <?php
 $title = 'Car repair & maintenance services';
-$description = 'Full servicing, diagnostics, oil changes, brakes, tyres, suspension, electrical and A/C repairs at CareKar in Taifa, Accra. Typical times listed for every service.';
+$description = 'Full servicing, diagnostics, oil changes, brakes, tyres, suspension, electrical and A/C repairs at Taifa Auto Works in Taifa, Accra. Typical times listed for every service.';
 $heading = 'Services';
 $eyebrow = 'What we do';
 $intro = 'Every job starts with a free inspection and a written quote. Typical times are a guide; we’ll confirm when you drop off.';

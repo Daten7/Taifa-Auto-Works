@@ -1,7 +1,7 @@
 {
   "version": "2.0.0",
   "tasks": [
-    { "label": "CareKar: start", "type": "shell", "command": "./start.sh", "windows": { "command": "powershell -ExecutionPolicy Bypass -File start.ps1" }, "isBackground": true, "problemMatcher": [] },
-    { "label": "CareKar: run all checks", "type": "shell", "command": "composer check", "group": { "kind": "test", "isDefault": true }, "problemMatcher": [] }
+    { "label": "Taifa Auto Works: start", "type": "shell", "command": "./start.sh", "windows": { "command": "powershell -ExecutionPolicy Bypass -File start.ps1" }, "isBackground": true, "problemMatcher": [] },
+    { "label": "Taifa Auto Works: run all checks", "type": "shell", "command": "composer check", "group": { "kind": "test", "isDefault": true }, "problemMatcher": [] }
   ]
 }

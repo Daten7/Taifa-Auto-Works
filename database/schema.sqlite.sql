@@ -1,4 +1,4 @@
--- CareKar schema for SQLite. Run with: php bin/migrate.php (idempotent).
+-- Taifa Auto Works schema for SQLite. Run with: php bin/migrate.php (idempotent).
 -- Timestamps are stored as 'YYYY-MM-DD HH:MM:SS' text in the shop's timezone.
 
 CREATE TABLE IF NOT EXISTS users (

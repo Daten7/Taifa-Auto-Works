@@ -1,15 +1,15 @@
 <?php
 $title = 'About us';
-$description = 'CareKar Auto Service has kept Accra drivers on the road since ' . $site['business']['founded'] . '. Meet the team and see how we work.';
+$description = 'Taifa Auto Works has kept Accra drivers on the road since ' . $site['business']['founded'] . '. Meet the team and see how we work.';
 $heading = 'Straight-talking mechanics who care about your car';
-$eyebrow = 'About CareKar';
+$eyebrow = 'About Taifa Auto Works';
 $intro = 'Since ' . $site['business']['founded'] . ' we have been fixing cars in Taifa with one simple rule: explain the problem, agree the price, then do the job right.';
 require __DIR__ . '/../partials/page-head.php';
 ?>
 <section class="section">
     <div class="container split">
         <div class="split__media reveal">
-            <img src="/assets/img/about-team.webp" alt="Two CareKar technicians reviewing a job sheet next to a car on a lift" width="612" height="408" loading="lazy">
+            <img src="/assets/img/about-team.webp" alt="Two Taifa Auto Works technicians reviewing a job sheet next to a car on a lift" width="612" height="408" loading="lazy">
         </div>
         <div>
             <p class="eyebrow">Our promise</p>
@@ -36,7 +36,7 @@ require __DIR__ . '/../partials/page-head.php';
     </div>
 </section>
 
-<section class="stats-band stats-band--light" aria-label="CareKar in numbers">
+<section class="stats-band stats-band--light" aria-label="Taifa Auto Works in numbers">
     <div class="container stats-band__grid">
         <?php foreach ($site['stats'] as $stat): ?>
             <div class="stat"><strong><?= e($stat['value']) ?></strong><span><?= e($stat['label']) ?></span></div>
@@ -78,7 +78,7 @@ require __DIR__ . '/../partials/page-head.php';
             </ul>
         </div>
         <div class="split__media reveal">
-            <img src="/assets/img/workshop.webp" alt="The CareKar workshop floor with vehicle lifts" width="612" height="408" loading="lazy">
+            <img src="/assets/img/workshop.webp" alt="The Taifa Auto Works floor with vehicle lifts" width="612" height="408" loading="lazy">
         </div>
     </div>
 </section>

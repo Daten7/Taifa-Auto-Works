@@ -22,4 +22,4 @@ The <?= $site['business']['short_name'] ?> team
 
 --
 We use your details only to handle this booking and keep a record of the work. Privacy notice and your rights: <?= app()->config->get('app.url') ?>/privacy
-<?= $site['legal']['entity'] ?>, trading as <?= $site['business']['name'] ?>
+<?= $site['legal']['entity'] . trading_as($site) ?>

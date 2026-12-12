@@ -298,6 +298,13 @@ final class App
         if ($match['status'] === 'not_found') {
             $this->startSession($request);
 
+            // Show a signed-in visitor as signed in here too. Missing images and scripts don't ask
+            // for HTML, so they never touch the session (or use up its one-time messages).
+            if (str_contains((string) ($request->server['HTTP_ACCEPT'] ?? ''), 'text/html')) {
+                $this->startSession($request);
+                $this->auth()->enforceIdleTimeout((int) $this->config->get('session.lifetime'));
+            }
+
             return $this->errorResponse(404);
         }
         if ($match['status'] === 'method_not_allowed') {

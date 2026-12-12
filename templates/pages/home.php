@@ -36,7 +36,7 @@ $featured = array_values(array_filter($site['services'], static fn ($s) => $s['f
     </div>
 </section>
 
-<section class="stats-band" aria-label="CareKar in numbers">
+<section class="stats-band" aria-label="Taifa Auto Works in numbers">
     <div class="container stats-band__grid">
         <?php foreach ($site['stats'] as $stat): ?>
             <div class="stat"><strong><?= e($stat['value']) ?></strong><span><?= e($stat['label']) ?></span></div>
@@ -73,7 +73,7 @@ $featured = array_values(array_filter($site['services'], static fn ($s) => $s['f
 <section class="section section--dark">
     <div class="container split">
         <div class="split__media reveal">
-            <img src="/assets/img/advisor.webp" alt="A CareKar service advisor talking a customer through the work on her car" width="612" height="408" loading="lazy">
+            <img src="/assets/img/advisor.webp" alt="A Taifa Auto Works service advisor talking a customer through the work on her car" width="612" height="408" loading="lazy">
         </div>
         <div>
             <p class="eyebrow eyebrow--light">How it works</p>

@@ -71,7 +71,7 @@ require __DIR__ . '/../partials/portal-nav.php';
                         <?php elseif ($b['status'] === 'completed'): ?>
                             <p>Finished after its usual time, with no reason given.</p>
                         <?php elseif ($b['technician_id'] !== null): ?>
-                            <p>Past its usual time (<?= e(fmt_datetime($booking->dueAt($b)?->format('Y-m-d H:i:s'))) ?>). <?= e($b['technician_name']) ?> has to give the customer a reason, from the job board.</p>
+                            <p>Past its usual time (<?= e(fmt_datetime($booking->dueAt($b)?->format('Y-m-d H:i:s'))) ?>). <?php if ((int) $b['technician_id'] === (int) current_user()['id']): ?>It’s assigned to you, so give the customer a reason from the <a href="/staff#job-<?= e($b['id']) ?>">job board</a>.<?php else: ?><?= e($b['technician_name']) ?> has to give the customer a reason, from the job board.<?php endif; ?></p>
                         <?php else: ?>
                             <p>Past its usual time (<?= e(fmt_datetime($booking->dueAt($b)?->format('Y-m-d H:i:s'))) ?>) and nobody is assigned, so you need to give the customer a reason.</p>
                             <form class="form" method="post" action="/admin/bookings/<?= e($b['id']) ?>/delay" novalidate>

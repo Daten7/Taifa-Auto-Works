@@ -95,7 +95,9 @@ final class JobAccountabilityTest extends TestCase
         self::assertFalse($service->canWorkOn($mine, ['id' => 6, 'role' => 'staff']));
         self::assertTrue($service->canWorkOn(['technician_id' => null], ['id' => 6, 'role' => 'staff']));
         self::assertFalse($service->canWorkOn(['technician_id' => null], ['id' => 1, 'role' => 'admin']));
-        self::assertFalse($service->canWorkOn(['technician_id' => 1], ['id' => 1, 'role' => 'admin']));
+        self::assertTrue($service->canWorkOn(['technician_id' => 1], ['id' => 1, 'role' => 'admin'])); // assigned to them
+        self::assertFalse($service->canWorkOn($mine, ['id' => 1, 'role' => 'admin']));
+        self::assertFalse($service->canWorkOn($mine, ['id' => 5, 'role' => 'customer']));
         foreach (['pending', 'confirmed', 'cancelled'] as $status) {
             self::assertNotContains('in_progress', $service->adminStatuses($status));
             self::assertNotContains('completed', $service->adminStatuses($status));
@@ -175,6 +177,18 @@ final class JobAccountabilityTest extends TestCase
 
         $this->postAs($admin, $url, ['status' => 'cancelled', 'cancellation_reason' => 'The lift is broken today.']);
         self::assertSame(['cancelled', 'The lift is broken today.'], [$this->reload($booking)['status'], $this->reload($booking)['cancellation_reason']]);
+    }
+
+    public function testAdminFinishesAJobAssignedToThem(): void
+    {
+        $admin = $this->app->users()->create('Boss', 'boss@example.com', null, 'x', 'admin');
+        $other = $this->app->users()->create('Second Boss', 'boss2@example.com', null, 'x', 'admin');
+        $booking = $this->bookingToday(['status' => 'in_progress', 'technician_id' => $admin]);
+
+        $this->postAs($other, "/staff/jobs/{$booking['id']}", ['action' => 'complete']);
+        self::assertSame('in_progress', $this->reload($booking)['status']);
+        $this->postAs($admin, "/staff/jobs/{$booking['id']}", ['action' => 'complete']);
+        self::assertSame('completed', $this->reload($booking)['status']);
     }
 
     public function testTechnicianMustExplainALateJobBeforeCompletingIt(): void

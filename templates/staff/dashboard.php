@@ -53,12 +53,12 @@ require __DIR__ . '/../partials/portal-nav.php';
                         <dl class="job__meta">
                             <div><dt>Customer</dt><dd><?= e($j['name']) ?> · <a href="tel:<?= e(preg_replace('/[^0-9+]/', '', (string) $j['phone'])) ?>"><?= e($j['phone']) ?></a></dd></div>
                             <div><dt>Ref</dt><dd class="mono"><?= e($j['reference']) ?></dd></div>
-                            <div><dt>Technician</dt><dd><?= e($j['technician_name'] ?? 'Unassigned') ?></dd></div>
+                            <div><dt>Technician</dt><dd><?= e($j['technician_name'] ?? 'Unassigned') ?><?= (int) $j['technician_id'] === (int) $user['id'] ? ' (you)' : '' ?></dd></div>
                             <?php if ($j['notes']): ?><div class="job__notes"><dt>Customer notes</dt><dd><?= e($j['notes']) ?></dd></div><?php endif; ?>
                         </dl>
                         <?php if (in_array($j['status'], ['pending', 'confirmed', 'in_progress'], true) && !$booking->canWorkOn($j, $user)): ?>
                             <p class="job__locked"><?= icon('lock') ?>
-                                <span><?php if ($j['technician_id'] !== null): ?>Only <?= e($j['technician_name']) ?> can start and complete this job.<?php else: ?>Waiting for a technician. <a href="/admin/bookings/<?= e($j['id']) ?>">Assign one</a><?php endif; ?>
+                                <span><?php if ($j['technician_id'] !== null): ?>Assigned to <?= e($j['technician_name']) ?>, who starts and completes it.<?php if ($user['role'] === 'admin'): ?> <a href="/admin/bookings/<?= e($j['id']) ?>">Assign someone else</a><?php endif; ?><?php else: ?>No technician yet. <a href="/admin/bookings/<?= e($j['id']) ?>">Assign one</a><?php endif; ?>
                                 <?php if ($late): ?><strong>Late: the customer is owed a reason.</strong><?php if ($j['technician_id'] === null): ?> <a href="/admin/bookings/<?= e($j['id']) ?>#delay">Give one</a><?php endif; ?><?php endif; ?></span></p>
                         <?php elseif (in_array($j['status'], ['pending', 'confirmed', 'in_progress'], true)): ?>
                             <form method="post" action="/staff/jobs/<?= e($j['id']) ?>" class="job__form">

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# CareKar Auto Service: production image (PHP 8.6 + Apache, Debian bookworm)
+# Taifa Auto Works: production image (PHP 8.6 + Apache, Debian bookworm)
 
 # ---- 1. Dependencies -------------------------------------------------------
 FROM php:8.6-apache-bookworm AS vendor

@@ -287,7 +287,7 @@ final class BookingService
     public function newReference(): string
     {
         do {
-            $ref = 'CK-';
+            $ref = 'TA-';
             for ($i = 0; $i < 6; $i++) {
                 $ref .= self::REF_ALPHABET[random_int(0, strlen(self::REF_ALPHABET) - 1)];
             }
@@ -339,16 +339,18 @@ final class BookingService
     }
 
     /**
-     * Only the assigned technician starts and finishes a job; any technician may pick up an
-     * unassigned one. Admins assign jobs but don't work on them.
+     * Only the person assigned to a job starts and finishes it, whatever their role: an admin
+     * who was assigned one can work on that job too. Any technician may pick up an unassigned
+     * job; an admin assigns it instead.
      *
      * @param array<string, mixed> $booking
      * @param array<string, mixed> $user
      */
     public function canWorkOn(array $booking, array $user): bool
     {
-        return ($user['role'] ?? '') === 'staff'
-            && ($booking['technician_id'] === null || (int) $booking['technician_id'] === (int) $user['id']);
+        return $booking['technician_id'] === null
+            ? ($user['role'] ?? '') === 'staff'
+            : (int) $booking['technician_id'] === (int) $user['id'] && in_array($user['role'] ?? '', ['staff', 'admin'], true);
     }
 
     // ------------------------------------------------------------ late jobs

@@ -98,6 +98,7 @@ final class Client
             CURLOPT_COOKIEJAR => $this->jar,
             CURLOPT_COOKIEFILE => $this->jar,
             CURLOPT_TIMEOUT => 20,
+            CURLOPT_HTTPHEADER => ['Accept: text/html,*/*'], // like a browser opening a page
             CURLOPT_HEADERFUNCTION => static function ($ch, string $line) use (&$headers): int {
                 if (str_contains($line, ':')) {
                     [$k, $v] = explode(':', $line, 2);
@@ -241,7 +242,7 @@ check('Terms list the customer\'s responsibilities and rights', str_contains($gu
 $r = $guest->post('/book', $booking, '/book');
 check('Valid booking → confirmation', $r['status'] === 303 && str_ends_with($r['location'], '/book/confirmed'), $r['location']);
 $page = $guest->get('/book/confirmed')['body'];
-check('Confirmation shows reference', (bool) preg_match('/CK-[A-Z0-9]{6}/', $page, $refMatch));
+check('Confirmation shows reference', (bool) preg_match('/TA-[A-Z0-9]{6}/', $page, $refMatch));
 $reference = $refMatch[0] ?? '';
 check('User input is HTML-escaped', !str_contains($page, '<b>test</b>'));
 check('Honeypot drops bot submissions', $guest->post('/book', array_merge($booking, ['website' => 'spam']), '/book')['location'] === '/');
@@ -331,6 +332,9 @@ echo "\nStaff portal\n";
 $staff = new Client($base, $tmp);
 $r = $staff->post('/login', ['email' => 'tech-smoke@example.com', 'password' => 'temporary-pass-123'], '/login');
 check('Staff login → /staff', $r['location'] === '/staff');
+$whoAmI = static fn (Client $c, string $path): string => preg_match('/Signed in as <\/span><strong>([^<]+)/', $c->get($path)['body'], $m) ? $m[1] : 'nobody';
+check('Every page names the signed-in user', array_map(static fn (string $p): string => $whoAmI($staff, $p), ['/', '/staff', '/no-such-page']) === array_fill(0, 3, 'Tech Smoke')
+    && !in_array($whoAmI($admin, '/staff'), ['nobody', 'Tech Smoke'], true) && $whoAmI($guest, '/') === 'nobody');
 $r = $staff->post('/staff/clock', [], '/staff');
 check('Clock in', str_contains($staff->get('/staff')['body'], 'Clocked in since'));
 $staff->post("/staff/jobs/{$bookingId}", ['action' => 'complete'], '/staff');

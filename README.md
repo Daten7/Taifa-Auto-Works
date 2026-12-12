@@ -1,6 +1,6 @@
-# CareKar Auto Service: Car Repair & Maintenance Website
+# Taifa Auto Works: Car Repair & Maintenance Website
 
-A modern website and workshop management app for **CareKar Auto Service**, a car repair and
+A modern website and workshop management app for **Taifa Auto Works**, a car repair and
 maintenance garage in Taifa, Accra (Ghana).
 
 - **Customers** can browse services, check what maintenance their car needs, book a time slot
@@ -17,6 +17,9 @@ on Saturdays.
 
 > This is a full rebuild of the earlier static Bootstrap template and its PHP/MySQL scripts.
 > The old site's links (`main.html`, `booking.html`, …) redirect to the new pages.
+
+> The company was called CareKar until December 2026. The repository, PHP namespace, database file
+> and Docker names still use it, so existing installs keep working.
 
 ---
 
@@ -46,7 +49,7 @@ on Saturdays.
 |---|---|
 | **Home** `/` | Hero with quick booking, featured services, "how it works", maintenance-planner teaser, reviews, FAQ |
 | **Services** `/services` | 10 services with what's included and typical time, each with a "Book" button |
-| **Book a service** `/book` | 4-step booking form: live slot availability, opening hours, Ghana public holidays (calculated, including Easter and Farmers' Day), staff-set closures listed in advance, per-slot capacity, a **service check** that stops the booking when the problem described belongs to another service (and offers to switch), consent to the privacy notice and terms, instant reference (e.g. `CK-7F3K9Q`), confirmation email |
+| **Book a service** `/book` | 4-step booking form: live slot availability, opening hours, Ghana public holidays (calculated, including Easter and Farmers' Day), staff-set closures listed in advance, per-slot capacity, a **service check** that stops the booking when the problem described belongs to another service (and offers to switch), consent to the privacy notice and terms, instant reference (e.g. `TA-7F3K9Q`), confirmation email |
 | **Maintenance planner** `/maintenance` | Enter your mileage → see what is due now, due soon or not yet due (tuned for hot, dusty conditions) |
 | **About** `/about` | Promise, team, workshop |
 | **Contact** `/contact` | Call / WhatsApp / email cards, contact form, OpenStreetMap map that loads only when clicked |
@@ -68,7 +71,8 @@ on Saturdays.
 ### Staff portal (`/staff`)
 - **Clock in / clock out**, with today's and this week's hours
 - **Job board**: today's bookings, plus unfinished earlier ones, with customer, car and notes
-- Only the **assigned technician** can start and complete a job. Any technician can take an
+- The header shows who is signed in on every page; tabs left open under another account refresh
+- Only the **person assigned** can start and complete a job. Any technician can take an
   unassigned one.
 - A job over its usual time needs a **reason**, which is emailed to the customer. It can't be
   completed without one.
@@ -213,9 +217,11 @@ in `storage/database/carekar.sqlite`, and seeds:
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | `admin@carekar.example` | `change-me-please-123` (from `ADMIN_PASSWORD` in `.env`) |
-| Staff | `tech@carekar.example` | `demo-password-123` |
-| Customer | `customer@carekar.example` | `demo-password-123` |
+| Admin | `admin@taifaautoworks.example` | `change-me-please-123` (from `ADMIN_PASSWORD` in `.env`) |
+| Staff | `tech@taifaautoworks.example` | `demo-password-123` |
+| Customer | `customer@taifaautoworks.example` | `demo-password-123` |
+
+Databases created before the rename keep their `@carekar.example` sign-ins.
 
 Demo data is for local use only. With `APP_ENV=production` the seeder skips it and logs a warning
 (the site still starts, with only your admin account).
@@ -261,7 +267,7 @@ registers accounts):
 ```bash
 docker compose exec -u www-data -e ADMIN_PASSWORD=smoke-admin-password-1 app \
   php bin/create-admin.php "Smoke Admin" smoke-admin@example.com
-SMOKE_BASE_URL=http://localhost:8080 composer smoke      # 90 checks (the newsletter-confirmation and PHP-warning checks need a local server)
+SMOKE_BASE_URL=http://localhost:8080 composer smoke      # 91 checks (the newsletter-confirmation and PHP-warning checks need a local server)
 docker compose logs app | grep -i "php warning"          # should print nothing
 ```
 Tested with Docker Desktop 29.10 and Compose v5.8, on both SQLite and MariaDB 11.8.
@@ -353,8 +359,8 @@ composer check      # = composer lint + composer test + composer smoke
 | Command | What it checks |
 |---|---|
 | `composer lint` | Every PHP file parses (`php -l`) |
-| `composer test` | 80 PHPUnit tests: validation, service check, who may start, complete or cancel a job, late jobs and customer questions, admin erasure rule, booking slots and hours, Ghana holidays (Easter, Farmers' Day, weekend → Monday), calendar overrides, consent, capacity, vehicle ownership, data export and erasure, retention, newsletter double opt-in, privacy-request deadlines, log redaction, maintenance planner, password hashing, login throttling, routing |
-| `composer smoke` | **95 end-to-end checks** over real HTTP against a temporary database: every page, 404s, legacy redirects, `/health`, `security.txt`, security headers, cookie flags, hours, holidays, booking (CSRF, validation, closed days, consent, capacity, honeypot, HTML escaping), registration, cars, cancellation with a reason, service check, access control (403/404), admin, job start and completion, staff closures, clock in/out, contact, newsletter double opt-in and unsubscribe, privacy requests, data export, account deletion, retention, audit log, CSV exports, and **no PHP warnings or deprecations** |
+| `composer test` | 81 PHPUnit tests: validation, service check, who may start, complete or cancel a job, late jobs and customer questions, admin erasure rule, booking slots and hours, Ghana holidays (Easter, Farmers' Day, weekend → Monday), calendar overrides, consent, capacity, vehicle ownership, data export and erasure, retention, newsletter double opt-in, privacy-request deadlines, log redaction, maintenance planner, password hashing, login throttling, routing |
+| `composer smoke` | **96 end-to-end checks** over real HTTP against a temporary database: every page, 404s, legacy redirects, `/health`, `security.txt`, security headers, cookie flags, hours, holidays, booking (CSRF, validation, closed days, consent, capacity, honeypot, HTML escaping), registration, cars, cancellation with a reason, service check, access control (403/404), admin, job start and completion, staff closures, clock in/out, contact, newsletter double opt-in and unsubscribe, privacy requests, data export, account deletion, retention, audit log, CSV exports, and **no PHP warnings or deprecations** |
 
 Smoke-test against MariaDB/MySQL (the database must be **empty**):
 `DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_DATABASE=carekar_test DB_USERNAME=… DB_PASSWORD=… composer smoke`
@@ -425,7 +431,7 @@ reports health at `/health`, and logs to stdout and stderr (`docker logs carekar
 | A booking date says "We're closed on … (Eid al-Fitr …)" but you are open | It comes from *Admin → Calendar*. Delete that entry, or add an *Open* entry for a moved holiday. |
 | A booking is refused: "Your description sounds like …" | The problem matches another service. Choose that service, or *Computer Diagnostics* if unsure. If the check is wrong, adjust that service's `keywords` in `config/site.php`. |
 | A completed or cancelled booking isn't on the Bookings page | It leaves the list after a day. Search the customer's name, phone, plate or reference, or filter by status. |
-| *Start* or *Complete* is missing on the job board | Only the assigned technician sees them. Admins assign the job from the booking page; the account must have the *staff* role. |
+| *Start* or *Complete* is missing on the job board | Only the person assigned to the job sees them (the job says "(you)" next to your name). Admins assign the job from the booking page; the account must have the *staff* role. |
 | *Erase* is missing for a customer | The account is still active. The page shows the date it can be erased from. The customer can delete it at any time in *Account settings*. |
 | Newsletter subscribers missing from the CSV | Only **confirmed** sign-ups are exported. The person must click the link in the confirmation email (locally it's in `storage/logs/mail-YYYY-MM-DD.log` or Mailpit). Unconfirmed sign-ups are deleted after 30 days. |
 | Admin overview shows "compliance items need attention" | Open *Admin → Privacy*: each warning says which setting to fill in. They are expected locally until you add your DPC number, contact details and providers. |
@@ -485,7 +491,7 @@ legal advice.*
 
 These are **placeholders** that must be replaced with real details:
 
-- [ ] Phone number, WhatsApp number, email and exact address in `config/site.php` (currently `+233 20 000 0000` and `hello@carekar.example`)
+- [ ] Phone number, WhatsApp number, email and exact address in `config/site.php` (currently `+233 20 000 0000` and `hello@taifaautoworks.example`)
 - [ ] Map coordinates (`geo`) in `config/site.php`
 - [ ] Opening hours (`hours` in `config/site.php`), and this year's Eid dates in *Admin → Calendar*
 - [ ] Legal details in `config/site.php → legal`: company registration number, TIN, **DPC registration number and expiry**, privacy and security emails, Data Protection Supervisor

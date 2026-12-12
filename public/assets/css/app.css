@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CareKar Auto Service: site styles
+   Taifa Auto Works: site styles
    Plain modern CSS (custom properties, grid, clamp, :has, logical props).
    Sections: 1 tokens · 2 base · 3 layout · 4 components · 5 pages · 6 portal · 7 utilities
    ========================================================================== */
@@ -113,6 +113,7 @@ main:focus { outline: none; }
 .site-header { position: sticky; top: 0; z-index: 50; background: rgb(255 255 255 / .92); backdrop-filter: saturate(1.6) blur(12px); border-bottom: 1px solid transparent; transition: border-color .2s, box-shadow .2s; }
 .site-header.is-scrolled { border-color: var(--line); box-shadow: var(--shadow-sm); }
 .site-header__inner { display: flex; align-items: center; gap: 1.5rem; min-height: var(--header-h); }
+.brand__name, .site-nav a, .site-nav .link-button { white-space: nowrap; }
 .brand { display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--ink); font-weight: 900; font-size: 1.45rem; letter-spacing: -.02em; }
 .brand:hover { color: var(--ink); }
 .brand__mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--ink); color: var(--accent-bright); }
@@ -129,12 +130,15 @@ main:focus { outline: none; }
 .site-nav__links a:hover { background: var(--sand); color: var(--ink); }
 .site-nav__links a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
 .site-nav__actions { display: flex; align-items: center; gap: 1rem; }
+.nav-account__who { display: grid; line-height: 1.2; }
+.nav-account__who strong { max-width: 8.75rem; overflow: hidden; text-overflow: ellipsis; }
+.nav-account__who small { font-weight: 400; color: var(--muted); }
 .nav-account { display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; color: var(--ink); text-decoration: none; white-space: nowrap; }
 .nav-toggle { display: none; margin-left: auto; width: 46px; height: 46px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); cursor: pointer; place-items: center; }
 .nav-toggle .icon { width: 24px; height: 24px; }
 .nav-toggle__close { display: none; }
 
-@media (max-width: 1080px) {
+@media (max-width: 1270px) {
     .nav-toggle { display: grid; }
     .site-nav { position: fixed; inset: calc(var(--header-h) + 0px) 0 auto 0; flex-direction: column; align-items: stretch; gap: 1rem; padding: 1rem var(--gutter) 1.5rem; background: #fff; border-bottom: 1px solid var(--line); box-shadow: var(--shadow); max-height: calc(100dvh - var(--header-h)); overflow-y: auto; }
     .js .site-nav { display: none; }
@@ -147,7 +151,7 @@ main:focus { outline: none; }
     .nav-toggle[aria-expanded="true"] .nav-toggle__close { display: block; }
 }
 /* Without JavaScript the menu is always visible on small screens (not sticky, so it scrolls away). */
-@media (max-width: 1080px) { html:not(.js) .site-header { position: static; } html:not(.js) .site-nav { position: static; box-shadow: none; } html:not(.js) .nav-toggle { display: none; } html:not(.js) .site-header__inner { flex-wrap: wrap; } }
+@media (max-width: 1270px) { html:not(.js) .site-header { position: static; } html:not(.js) .site-nav { position: static; box-shadow: none; } html:not(.js) .nav-toggle { display: none; } html:not(.js) .site-header__inner { flex-wrap: wrap; } }
 @keyframes drop { from { opacity: 0; transform: translateY(-8px); } }
 
 /* Footer */

@@ -14,7 +14,7 @@ To protect your data, we may ask you to confirm your identity before we act on t
 
 If you did not send this request, please tell us by replying to this email.
 
-<?= $site['legal']['entity'] ?>, trading as <?= $site['business']['name'] ?>
+<?= $site['legal']['entity'] . trading_as($site) ?>
 
 Privacy contact: <?= $site['legal']['privacy_email'] ?>
 

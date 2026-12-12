@@ -4,7 +4,7 @@
         <div class="site-footer__brand">
             <a class="brand brand--light" href="/">
                 <span class="brand__mark"><?= icon('wrench') ?></span>
-                <span class="brand__name">Care<span>Kar</span></span>
+                <span class="brand__name">Taifa <span>Auto Works</span></span>
             </a>
             <p><?= e($biz['tagline']) ?>. Trusted by Accra drivers since <?= e($biz['founded']) ?>.</p>
             <ul class="socials">
@@ -46,7 +46,7 @@
     </div>
     <?php $legal = $site['legal']; ?>
     <div class="container site-footer__bottom">
-        <p>&copy; <?= e(now()->format('Y')) ?> <?= e($legal['entity']) ?><?= $legal['entity'] !== $biz['name'] ? ', trading as ' . e($biz['name']) : '' ?>.
+        <p>&copy; <?= e(now()->format('Y')) ?> <?= e($legal['entity']) ?><?= e(trading_as($site)) ?>.
             <?php if ($legal['registration_number'] !== ''): ?>Reg. No. <?= e($legal['registration_number']) ?>.<?php endif; ?>
             <?php if ($legal['dpc_registration'] !== ''): ?>Registered with the Data Protection Commission (<?= e($legal['dpc_registration']) ?>).<?php endif; ?></p>
         <p><a href="/privacy">Privacy</a> · <a href="/privacy#rights">Your data rights</a> · <a href="/terms">Terms</a> · <a href="/login">Staff sign-in</a></p>

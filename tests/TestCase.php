@@ -27,7 +27,7 @@ abstract class TestCase extends BaseTestCase
 
         $config = Config::make([
             'root' => $root,
-            'app' => ['name' => 'CareKar Test', 'env' => 'testing', 'debug' => true, 'url' => 'http://localhost', 'timezone' => 'Africa/Accra', 'trust_proxy' => false],
+            'app' => ['name' => 'Taifa Auto Works Test', 'env' => 'testing', 'debug' => true, 'url' => 'http://localhost', 'timezone' => 'Africa/Accra', 'trust_proxy' => false],
             'db' => ['connection' => 'sqlite', 'database' => ':memory:'],
             'mail' => ['dsn' => 'array://', 'from' => 'test@example.com', 'from_name' => 'Test', 'notify' => 'shop@example.com'],
             'session' => ['secure' => 'false', 'lifetime' => 120],

@@ -62,7 +62,7 @@ final class BookingServiceTest extends TestCase
         self::assertSame('GR 1234-18', $result['data']['plate']);
 
         $booking = $this->app->booking()->create($result['data']);
-        self::assertMatchesRegularExpression('/^CK-[A-HJ-NP-Z2-9]{6}$/', $booking['reference']);
+        self::assertMatchesRegularExpression('/^TA-[A-HJ-NP-Z2-9]{6}$/', $booking['reference']);
         self::assertSame('pending', $booking['status']);
     }
 

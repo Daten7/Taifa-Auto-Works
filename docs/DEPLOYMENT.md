@@ -18,7 +18,7 @@ Create `.env.production` (never commit it):
 ```dotenv
 APP_ENV=production
 APP_DEBUG=false
-APP_URL=https://carekar.com.gh
+APP_URL=https://taifaautoworks.com.gh
 APP_TIMEZONE=Africa/Accra
 TRUST_PROXY=true                 # true behind Caddy/nginx/PaaS load balancer, false otherwise
 
@@ -26,9 +26,9 @@ DB_CONNECTION=sqlite
 DB_DATABASE=storage/database/carekar.sqlite
 
 MAILER_DSN=smtp://USERNAME:PASSWORD@smtp.your-provider.com:587
-MAIL_FROM=no-reply@carekar.com.gh
-MAIL_FROM_NAME="CareKar Auto Service"
-SHOP_NOTIFY_EMAIL=bookings@carekar.com.gh
+MAIL_FROM=no-reply@taifaautoworks.com.gh
+MAIL_FROM_NAME="Taifa Auto Works"
+SHOP_NOTIFY_EMAIL=bookings@taifaautoworks.com.gh
 
 SESSION_SECURE=true
 LOG_CHANNEL=stderr               # 'file' on shared hosting
@@ -36,7 +36,7 @@ LOG_LEVEL=info
 SEED_DEMO_DATA=false
 
 ADMIN_NAME="Your Name"
-ADMIN_EMAIL=you@carekar.com.gh
+ADMIN_EMAIL=you@taifaautoworks.com.gh
 ADMIN_PASSWORD=<a long unique passphrase>
 
 # Data protection (Act 843 s.27, s.30): shown in the privacy notice
@@ -89,7 +89,7 @@ host and, for tax records (Act 915), a backup copy kept in Ghana (see [Backups](
      caddy:
        image: caddy:2
        ports: ["80:80", "443:443"]
-       command: caddy reverse-proxy --from carekar.com.gh --to app:80
+       command: caddy reverse-proxy --from taifaautoworks.com.gh --to app:80
        volumes: [caddy-data:/data]
        restart: unless-stopped
    volumes:
@@ -101,7 +101,7 @@ host and, for tax records (Act 915), a backup copy kept in Ghana (see [Backups](
    ```bash
    docker compose -f compose.prod.yaml up -d --build
    docker compose -f compose.prod.yaml logs -f app      # watch for "Database ready"
-   curl https://carekar.com.gh/health                   # {"status":"ok",...}
+   curl https://taifaautoworks.com.gh/health                   # {"status":"ok",...}
    ```
 6. **Firewall:** `sudo ufw allow OpenSSH && sudo ufw allow 80 && sudo ufw allow 443 && sudo ufw enable`
 
@@ -133,7 +133,7 @@ and the credentials.
 ### nginx (VPS without Docker)
 ```nginx
 server {
-    server_name carekar.com.gh;
+    server_name taifaautoworks.com.gh;
     root /var/www/carekar/public;
     index index.php;
     location / { try_files $uri /index.php?$query_string; }

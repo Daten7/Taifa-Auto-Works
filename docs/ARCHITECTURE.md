@@ -1,6 +1,6 @@
 # Architecture
 
-CareKar is a server-rendered PHP 8.4+ application with no framework. It has a small kernel,
+Taifa Auto Works is a server-rendered PHP 8.4+ application with no framework. It has a small kernel,
 plain PHP templates, and PDO repositories. Everything is meant to be readable top to bottom.
 
 ## Request flow
@@ -54,7 +54,7 @@ subscribers · calendar_overrides · throttles · schema_migrations
 |---|---|
 | `users` | `role` ∈ customer/staff/admin, `password_hash` (Argon2id), `is_active`, `last_login_at`, `terms_accepted_at` |
 | `vehicles` | owner `user_id`, make, model, year, plate, mileage, last_service_date |
-| `bookings` | `reference` (CK-XXXXXX), contact + vehicle snapshot, `service` slug, date, time, `status` ∈ pending/confirmed/in_progress/completed/cancelled, `technician_id`, `work_notes`, `cancellation_reason`, `started_at`, `closed_at`, `delay_reason` (+ `_at`, `_by`), `terms_accepted_at`, `anonymised_at` (set when personal details were removed) |
+| `bookings` | `reference` (TA-XXXXXX), contact + vehicle snapshot, `service` slug, date, time, `status` ∈ pending/confirmed/in_progress/completed/cancelled, `technician_id`, `work_notes`, `cancellation_reason`, `started_at`, `closed_at`, `delay_reason` (+ `_at`, `_by`), `terms_accepted_at`, `anonymised_at` (set when personal details were removed) |
 | `booking_concerns` | a customer's question about a late job (one per booking): `message`, `status` ∈ open/answered/resolved/disputed, `response`, `responded_at`, `responded_by` |
 | `time_entries` | `clock_in`, `clock_out` (NULL while on shift) |
 | `messages` | contact-form messages, `is_read` |
@@ -122,8 +122,23 @@ migration safe to re-run.
 | cancelled | confirmed, if the slot is still free | - |
 | completed | - | - |
 
-"Technician" means the assigned one, or any `staff` user for an unassigned job (they take it).
-Admins can't start or complete jobs.
+"Technician" means the person assigned to the job, or any `staff` user for an unassigned job (they
+take it). New jobs can only be assigned to `staff`, but an admin who is already assigned to one can
+still work on it (`BookingService::canWorkOn()`).
+
+### Who is signed in
+
+The user is read from the session and database on every request, and the header shows their name on
+every page, including "not found" pages. One browser holds one session: when a tab signs out or
+changes account, `app.js` tells the other tabs (`BroadcastChannel`, nothing is stored) and those
+showing the previous user reload. Signing out also replaces the CSRF token, so a form left open
+under the old account is refused.
+
+### Names in the code
+
+The company was called CareKar until December 2026. The PHP namespace (`CareKar\`), database name
+and file, Docker names and session cookie keep that name: customers never see them, and renaming
+them would disconnect existing databases and volumes.
 
 ### Late jobs
 

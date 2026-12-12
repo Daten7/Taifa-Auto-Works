@@ -55,8 +55,8 @@ final class StaffController extends Controller
     }
 
     /**
-     * Start, explain or complete a job. Only the assigned technician can (a technician who starts
-     * an unassigned job takes it); admins assign jobs but don't work on them. A job that has gone
+     * Start, explain or complete a job. Only the person assigned to it can (a technician who starts
+     * an unassigned job takes it; see BookingService::canWorkOn()). A job that has gone
      * over its usual time needs a reason before anything else can happen to it.
      */
     public function updateJob(Request $request): Response
@@ -69,7 +69,7 @@ final class StaffController extends Controller
         if (!$service->canWorkOn($booking, $this->user())) {
             $this->flash('error', $booking['technician_id'] === null
                 ? 'Only a technician can start this job. Assign one from the booking page.'
-                : "Only {$booking['technician_name']}, the assigned technician, can update this job.");
+                : "This job is assigned to {$booking['technician_name']}. You’re signed in as {$this->user()['name']}, so you can’t update it.");
 
             return $this->redirect('/staff');
         }
