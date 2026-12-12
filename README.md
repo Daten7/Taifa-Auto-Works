@@ -18,7 +18,7 @@ on Saturdays.
 > This is a full rebuild of the earlier static Bootstrap template and its PHP/MySQL scripts.
 > The old site's links (`main.html`, `booking.html`, …) redirect to the new pages.
 
-> The company was called CareKar until December 2026. The repository, PHP namespace, database file
+> The company was called CareKar until December 2026. The PHP namespace, database file
 > and Docker names still use it, so existing installs keep working.
 
 ---
@@ -207,8 +207,8 @@ one-line change. Without a heavy framework there are only 2 runtime dependencies
 ### Install
 
 ```bash
-git clone https://github.com/Daten7/CareKar-Incorporation-Website.git
-cd CareKar-Incorporation-Website
+git clone https://github.com/Daten7/Taifa-Auto-Works.git
+cd Taifa-Auto-Works
 composer setup        # composer install + copy .env + create tables + seed admin & demo data
 ```
 

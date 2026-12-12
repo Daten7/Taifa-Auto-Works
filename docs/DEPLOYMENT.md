@@ -72,7 +72,7 @@ host and, for tax records (Act 915), a backup copy kept in Ghana (see [Backups](
    ```
 3. **Get the code and configure it:**
    ```bash
-   git clone https://github.com/Daten7/CareKar-Incorporation-Website.git carekar && cd carekar
+   git clone https://github.com/Daten7/Taifa-Auto-Works.git carekar && cd carekar
    nano .env.production          # contents above
    ```
 4. **Create `compose.prod.yaml`:**
