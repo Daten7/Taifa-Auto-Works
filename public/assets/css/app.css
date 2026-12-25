@@ -363,6 +363,7 @@ input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; accent-color:
 .field-error { margin: 0; color: var(--red); font-size: .9rem; font-weight: 700; }
 .hint { margin: .25rem 0 0; color: var(--muted); font-size: .9rem; }
 .hint.center { margin-top: 1rem; }
+.hint + .btn, .hint + .button-row { margin-top: 1.75rem; }
 .input-group { display: flex; gap: .5rem; }
 .input-group input { flex: 1; }
 @media (max-width: 480px) { .input-group { flex-direction: column; } }
